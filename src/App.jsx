@@ -38,7 +38,22 @@ const TABS = [
 export default function App() {
   const [tgUser, setTgUser] = useState(null);
   const [showSplash, setShowSplash] = useState(true);
-  const [role, setRole] = useState(null);
+  const [role, setRole] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ustagoo_session') || '{}').role || null;
+    } catch {
+      return null;
+    }
+  });
+  const [userProfile, setUserProfile] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ustagoo_session') || '{}').profile || null;
+    } catch {
+      return null;
+    }
+  });
+  const [lang, setLang] = useState('uz');
+  const [masterWorkMode, setMasterWorkMode] = useState('usta'); // 'usta' | 'kunlik' | 'ikkalasi'
   const [activeTab, setActiveTab] = useState('masters');
   const [providerMode, setProviderMode] = useState('master'); // 'master' | 'daily'
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -115,12 +130,17 @@ export default function App() {
     return (
       <RoleSelectScreen
         tgUser={tgUser}
-        onSelectRole={(selectedRole, masterInfo) => {
+        onSelectRole={(selectedRole, info) => {
           setRole(selectedRole);
-          if (masterInfo) {
-            setPassportId(masterInfo.passportId);
-            setCardOwner(masterInfo.cardOwner);
-            setSavedCardLast4(masterInfo.cardLast4);
+          setUserProfile(info || null);
+          localStorage.setItem(
+            'ustagoo_session',
+            JSON.stringify({ role: selectedRole, profile: info || null })
+          );
+          if (selectedRole === 'master' && info) {
+            setPassportId(info.passportId || '');
+            setCardOwner(info.cardOwner || '');
+            setSavedCardLast4(info.cardLast4 || '');
             setMasterVerified(true);
           }
         }}
@@ -187,10 +207,26 @@ export default function App() {
   return (
     <div style={styles.app}>
       <header style={styles.header}>
-        <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button
+            type="button"
+            onClick={() => setActiveTab('profile')}
+            style={styles.avatarCircle}
+            title="Profil"
+          >
+            {userProfile?.photoUrl ? (
+              <img
+                src={userProfile.photoUrl}
+                alt="Profil"
+                style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
+              />
+            ) : (
+              'M'
+            )}
+          </button>
           <span style={styles.brand}>UstaGoo</span>
           <span style={styles.rolePill}>
-            {role === 'client' ? 'Mijoz' : 'Usta'}
+            {role === 'client' ? (lang === 'ru' ? 'Клиент' : 'Mijoz') : (lang === 'ru' ? 'Мастер' : 'Usta')}
           </span>
         </div>
         <a
@@ -408,6 +444,16 @@ export default function App() {
                         Zakalat (40%): <strong>{formatSum(ord.zakalat)}</strong> ({ord.paymentMethod})
                       </div>
                       <div>Chek: {ord.receiptName}</div>
+                      {ord.receiptName && ord.receiptName !== 'Chek yuklanmadi' && (
+                        <>
+                          <div style={{ color: '#2563eb', fontWeight: 600, marginTop: 4 }}>
+                            Usta telefoni: +998 90 412 88 15
+                          </div>
+                          <div style={{ fontSize: 11, color: '#059669' }}>
+                            Hisobot va chek @UstaGooHisobot ga yuborildi
+                          </div>
+                        </>
+                      )}
                       {role === 'master' && (
                         <div style={{ color: '#059669', marginTop: 4 }}>
                           Kartangizga (**** {savedCardLast4 || ord.masterCardLast4}) tushadigan sof:{' '}
@@ -545,6 +591,67 @@ export default function App() {
               </div>
             )}
 
+            {role === 'master' && (
+              <div style={styles.card}>
+                <h3 style={{ fontSize: 15, marginBottom: 8 }}>Ish yo‘nalishi tanlovi</h3>
+                <div style={styles.segment}>
+                  {[
+                    { id: 'usta', label: 'Usta ishi' },
+                    { id: 'kunlik', label: 'Kunlik ish' },
+                    { id: 'ikkalasi', label: 'Ikkalasi' },
+                  ].map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        setMasterWorkMode(m.id);
+                        showToast(`Tanlandi: ${m.label}`);
+                      }}
+                      style={{
+                        ...styles.segBtn,
+                        ...(masterWorkMode === m.id ? styles.segActive : {}),
+                      }}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div style={styles.card}>
+              <h3 style={{ fontSize: 15, marginBottom: 8 }}>
+                {lang === 'ru' ? 'Язык / Til' : 'Til / Язык'}
+              </h3>
+              <div style={styles.segment}>
+                <button
+                  type="button"
+                  onClick={() => setLang('uz')}
+                  style={{ ...styles.segBtn, ...(lang === 'uz' ? styles.segActive : {}) }}
+                >
+                  O‘zbekcha
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang('ru')}
+                  style={{ ...styles.segBtn, ...(lang === 'ru' ? styles.segActive : {}) }}
+                >
+                  Русский
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.removeItem('ustagoo_session');
+                  setRole(null);
+                  setUserProfile(null);
+                }}
+                style={{ ...styles.dangerBtn, width: '100%', marginTop: 10 }}
+              >
+                {lang === 'ru' ? 'Выйти (Chiqish)' : 'Chiqish'}
+              </button>
+            </div>
+
             <div style={styles.card}>
               <h3 style={{ fontSize: 15, marginBottom: 8 }}>Rolni o‘zgartirish</h3>
               <p style={styles.muted}>
@@ -623,7 +730,22 @@ const styles = {
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  brand: { fontSize: 18, fontWeight: 800, color: '#2563eb', marginRight: 8 },
+  brand: { fontSize: 18, fontWeight: 800, color: '#2563eb', marginRight: 4 },
+  avatarCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: '50%',
+    background: '#2563eb',
+    color: '#fff',
+    border: 'none',
+    fontWeight: 800,
+    fontSize: 15,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    padding: 0,
+  },
   rolePill: {
     fontSize: 12,
     fontWeight: 600,

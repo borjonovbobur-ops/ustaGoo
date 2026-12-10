@@ -13,8 +13,8 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
   const [houseNumber, setHouseNumber] = useState('');
   const [passportId, setPassportId] = useState('');
   const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
   const [cardOwner, setCardOwner] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
   const [error, setError] = useState('');
 
   const handleClientSubmit = (e) => {
@@ -45,8 +45,8 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
       setError('Pasport seriya va raqamini to‘g‘ri kiriting (masalan: AE 123456).');
       return;
     }
-    if (cardNumber.length < 16 || cardExpiry.length < 4 || !cardOwner.trim()) {
-      setError('16 xonali karta raqami, muddati (MM/YY) va karta egasini kiriting.');
+    if (cardNumber.length < 16 || !cardOwner.trim()) {
+      setError('16 xonali karta raqami va karta egasini kiriting.');
       return;
     }
     onSelectRole('master', {
@@ -54,8 +54,8 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
       phone: phone.trim(),
       passportId: passportId.replace(/\s+/g, '').toUpperCase(),
       cardOwner: cardOwner.trim().toUpperCase(),
-      cardExpiry,
       cardLast4: cardNumber.slice(-4),
+      photoUrl,
     });
   };
 
@@ -194,6 +194,22 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
               />
               <span style={styles.hint}>Masalan: AE 123456</span>
             </label>
+            <label style={styles.fieldLabel}>
+              Ustaning o‘z rasmi
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => setPhotoUrl(String(reader.result || ''));
+                  reader.readAsDataURL(file);
+                }}
+                style={styles.input}
+                required
+              />
+            </label>
           </div>
 
           <div style={styles.sectionCard}>
@@ -220,10 +236,6 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
                     {(cardOwner || fullName || 'ISM FAMILIYA').toUpperCase()}
                   </div>
                 </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 10, opacity: 0.8 }}>Muddati</div>
-                  <div style={{ fontSize: 13, fontWeight: 700 }}>{cardExpiry || 'MM/YY'}</div>
-                </div>
               </div>
             </div>
 
@@ -240,34 +252,17 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
               />
             </label>
 
-            <div style={styles.twoCols}>
-              <label style={{ ...styles.fieldLabel, flex: 1 }}>
-                Muddati
-                <input
-                  type="text"
-                  placeholder="08/28"
-                  maxLength={5}
-                  value={cardExpiry}
-                  onChange={(e) => {
-                    const v = e.target.value.replace(/\D/g, '').slice(0, 4);
-                    setCardExpiry(v.length > 2 ? `${v.slice(0, 2)}/${v.slice(2)}` : v);
-                  }}
-                  style={styles.input}
-                  required
-                />
-              </label>
-              <label style={{ ...styles.fieldLabel, flex: 2 }}>
-                Karta egasi
-                <input
-                  type="text"
-                  placeholder="JASUR KARIMOV"
-                  value={cardOwner}
-                  onChange={(e) => setCardOwner(e.target.value.toUpperCase())}
-                  style={styles.input}
-                  required
-                />
-              </label>
-            </div>
+            <label style={styles.fieldLabel}>
+              Karta egasi
+              <input
+                type="text"
+                placeholder="JASUR KARIMOV"
+                value={cardOwner}
+                onChange={(e) => setCardOwner(e.target.value.toUpperCase())}
+                style={styles.input}
+                required
+              />
+            </label>
 
             <div style={styles.infoBox}>
               Mijoz buyurtma berib to‘lov qilgach, chekni botga yuklaydi va mablag‘ to‘g‘ridan-to‘g‘ri ushbu kartangizga tushadi.
