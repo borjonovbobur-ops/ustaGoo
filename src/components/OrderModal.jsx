@@ -1,0 +1,219 @@
+import React, { useState } from 'react';
+import { X, Calendar, CreditCard, MapPin } from 'lucide-react';
+import {
+  calculateOrderPrices,
+  formatSum,
+  getArrivalDate,
+} from '../utils/calculations';
+
+export default function OrderModal({ target, mode, onClose, onConfirm }) {
+  const [volume, setVolume] = useState(mode === 'master' ? 25 : 1);
+  const [address, setAddress] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('Click');
+
+  if (!target) return null;
+
+  const unitPrice = mode === 'master' ? target.m2Price : target.dailyPrice;
+  const totalPrice = Math.max(1, Number(volume) || 1) * unitPrice;
+  const { zakalat, remaining } = calculateOrderPrices(totalPrice);
+  const arrivalDate = getArrivalDate(target.queueDays || 0);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!address.trim()) return;
+    onConfirm({
+      id: `ORD-${Date.now().toString().slice(-5)}`,
+      mode,
+      providerId: target.id,
+      providerName: target.fullName,
+      categoryName: target.categoryName,
+      volume: Number(volume) || 1,
+      unit: mode === 'master' ? 'm²' : 'ishchi/kun',
+      totalPrice,
+      zakalat,
+      remaining,
+      address: address.trim(),
+      paymentMethod,
+      arrivalDate,
+      status: 'active',
+      rating: null,
+    });
+  };
+
+  return (
+    <div style={styles.overlay}>
+      <div style={styles.modal}>
+        <div style={styles.header}>
+          <div>
+            <h3 style={styles.title}>Buyurtma berish</h3>
+            <p style={styles.sub}>
+              {target.fullName} · {target.categoryName}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} style={styles.closeBtn}>
+            <X size={20} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} style={styles.form}>
+          <label style={styles.label}>
+            {mode === 'master' ? 'Ish hajmi (m² yoki nuqta)' : 'Ishchilar soni / kun'}
+            <input
+              type="number"
+              min="1"
+              value={volume}
+              onChange={(e) => setVolume(e.target.value)}
+              style={styles.input}
+              required
+            />
+          </label>
+
+          <label style={styles.label}>
+            <span style={styles.labelRow}>
+              <MapPin size={14} /> Manzil
+            </span>
+            <input
+              type="text"
+              placeholder="Masalan: Chilonzor 9-kvartal, 12-uy"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              style={styles.input}
+              required
+            />
+          </label>
+
+          <div style={styles.label}>
+            <span style={styles.labelRow}>
+              <CreditCard size={14} /> Zakalat to‘lov usuli (40%)
+            </span>
+            <div style={styles.payRow}>
+              {['Click', 'Payme'].map((method) => (
+                <button
+                  key={method}
+                  type="button"
+                  onClick={() => setPaymentMethod(method)}
+                  style={{
+                    ...styles.payBtn,
+                    ...(paymentMethod === method ? styles.payBtnActive : {}),
+                  }}
+                >
+                  {method}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={styles.summary}>
+            <div style={styles.sumRow}>
+              <span>Umumiy narx:</span>
+              <strong>{formatSum(totalPrice)}</strong>
+            </div>
+            <div style={styles.sumRow}>
+              <span>Hozir to‘lanadigan zakalat (40%):</span>
+              <strong style={{ color: '#2563eb' }}>{formatSum(zakalat)}</strong>
+            </div>
+            <div style={styles.sumRow}>
+              <span>Ish tugagach (60%):</span>
+              <span>{formatSum(remaining)}</span>
+            </div>
+            <div style={{ ...styles.sumRow, marginTop: 6, color: '#059669' }}>
+              <span style={styles.labelRow}>
+                <Calendar size={14} /> Kelish sanasi (navbat bo‘yicha):
+              </span>
+              <strong>{arrivalDate}</strong>
+            </div>
+          </div>
+
+          <button type="submit" style={styles.submitBtn}>
+            {paymentMethod} orqali {formatSum(zakalat)} zakalat to‘lash
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+const styles = {
+  overlay: {
+    position: 'fixed',
+    inset: 0,
+    background: 'rgba(15, 23, 42, 0.55)',
+    display: 'flex',
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    zIndex: 50,
+  },
+  modal: {
+    width: '100%',
+    maxWidth: 480,
+    background: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    maxHeight: '90vh',
+    overflowY: 'auto',
+  },
+  header: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 16,
+  },
+  title: { fontSize: 18, fontWeight: 700 },
+  sub: { fontSize: 13, color: '#6b7280', marginTop: 2 },
+  closeBtn: {
+    background: '#f3f4f6',
+    border: 'none',
+    borderRadius: 999,
+    padding: 6,
+    cursor: 'pointer',
+  },
+  form: { display: 'flex', flexDirection: 'column', gap: 14 },
+  label: { display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, fontWeight: 600 },
+  labelRow: { display: 'inline-flex', alignItems: 'center', gap: 5 },
+  input: {
+    padding: '10px 12px',
+    borderRadius: 10,
+    border: '1px solid #d1d5db',
+    fontSize: 14,
+  },
+  payRow: { display: 'flex', gap: 8 },
+  payBtn: {
+    flex: 1,
+    padding: '10px',
+    borderRadius: 10,
+    border: '1px solid #d1d5db',
+    background: '#fff',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  payBtnActive: {
+    background: '#eff6ff',
+    borderColor: '#2563eb',
+    color: '#2563eb',
+  },
+  summary: {
+    background: '#f9fafb',
+    borderRadius: 12,
+    padding: 12,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 6,
+    fontSize: 13,
+  },
+  sumRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  submitBtn: {
+    background: '#2563eb',
+    color: '#fff',
+    border: 'none',
+    borderRadius: 12,
+    padding: '13px 16px',
+    fontSize: 15,
+    fontWeight: 700,
+    cursor: 'pointer',
+  },
+};
