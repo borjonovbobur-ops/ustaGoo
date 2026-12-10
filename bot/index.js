@@ -48,6 +48,15 @@ async function handleMainMessage(msg) {
   const chatId = msg.chat.id;
   const text = (msg.text || '').trim();
 
+  if (msg.photo || msg.document) {
+    await tg(TOKEN, 'sendMessage', {
+      chat_id: chatId,
+      text:
+        'To‘lov chekingiz qabul qilindi! Tekshiruvdan so‘ng buyurtma tasdiqlanadi va mablag‘ ustaning kartasiga yo‘naltiriladi.',
+    });
+    return;
+  }
+
   if (text === '/start') {
     await tg(TOKEN, 'sendMessage', {
       chat_id: chatId,

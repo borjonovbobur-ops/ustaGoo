@@ -1,7 +1,81 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Hammer, UserCheck } from 'lucide-react';
 
 export default function RoleSelectScreen({ onSelectRole, tgUser }) {
+  const [masterStep, setMasterStep] = useState(false);
+  const [passportId, setPassportId] = useState('');
+  const [cardOwner, setCardOwner] = useState('');
+  const [cardNumber, setCardNumber] = useState('');
+  const [error, setError] = useState('');
+
+  const handleMasterSubmit = (e) => {
+    e.preventDefault();
+    if (!/^[A-Z]{2}\d{6,7}$/.test(passportId.trim())) {
+      setError('Pasport seriya va raqamini to‘g‘ri kiriting (masalan: AE123456).');
+      return;
+    }
+    if (!cardOwner.trim() || cardNumber.length < 16) {
+      setError('Karta egasi F.I.Sh. va 16 xonali karta raqamini kiriting.');
+      return;
+    }
+    onSelectRole('master', {
+      passportId: passportId.trim(),
+      cardOwner: cardOwner.trim(),
+      cardLast4: cardNumber.slice(-4),
+    });
+  };
+
+  if (masterStep) {
+    return (
+      <div style={styles.container}>
+        <div style={styles.card}>
+          <div style={styles.logoBadge}>UstaGoo · Usta</div>
+          <h1 style={styles.title}>Shaxsni tasdiqlash va karta</h1>
+          <p style={styles.subtitle}>
+            Buyurtma qabul qilish va to‘lov tushishi uchun pasport (AE123456) hamda o‘z kartangizni kiriting.
+          </p>
+          <form onSubmit={handleMasterSubmit} style={styles.buttons}>
+            <input
+              type="text"
+              placeholder="Pasport seriya va raqami (AE123456)"
+              value={passportId}
+              onChange={(e) => setPassportId(e.target.value.toUpperCase())}
+              style={styles.input}
+              required
+            />
+            <input
+              type="text"
+              placeholder="Karta egasi F.I.Sh."
+              value={cardOwner}
+              onChange={(e) => setCardOwner(e.target.value)}
+              style={styles.input}
+              required
+            />
+            <input
+              type="text"
+              placeholder="Karta raqami (16 ta raqam)"
+              maxLength={16}
+              value={cardNumber}
+              onChange={(e) => setCardNumber(e.target.value.replace(/\D/g, '').slice(0, 16))}
+              style={styles.input}
+              required
+            />
+            {error && <div style={{ color: '#dc2626', fontSize: 12 }}>{error}</div>}
+            <button type="submit" style={{ ...styles.roleBtn, ...styles.masterBtn, justifyContent: 'center' }}>
+              <strong>Tasdiqlash va kirish</strong>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMasterStep(false)}
+              style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: 13, cursor: 'pointer' }}
+            >
+              Orqaga
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
   return (
     <div style={styles.container}>
       <div style={styles.card}>
@@ -28,7 +102,7 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
 
           <button
             type="button"
-            onClick={() => onSelectRole('master')}
+            onClick={() => setMasterStep(true)}
             style={{ ...styles.roleBtn, ...styles.masterBtn }}
           >
             <Hammer size={24} />
@@ -120,5 +194,11 @@ const styles = {
   btnDesc: {
     fontSize: 13,
     opacity: 0.85,
+  },
+  input: {
+    padding: '11px 12px',
+    borderRadius: 10,
+    border: '1px solid #d1d5db',
+    fontSize: 14,
   },
 };

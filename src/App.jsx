@@ -69,7 +69,20 @@ export default function App() {
   };
 
   if (!role) {
-    return <RoleSelectScreen onSelectRole={setRole} tgUser={tgUser} />;
+    return (
+      <RoleSelectScreen
+        tgUser={tgUser}
+        onSelectRole={(selectedRole, masterInfo) => {
+          setRole(selectedRole);
+          if (masterInfo) {
+            setPassportId(masterInfo.passportId);
+            setCardOwner(masterInfo.cardOwner);
+            setSavedCardLast4(masterInfo.cardLast4);
+            setMasterVerified(true);
+          }
+        }}
+      />
+    );
   }
 
   const activeOrdersCount = orders.filter((o) => o.status === 'active').length;
