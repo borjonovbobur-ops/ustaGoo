@@ -6,14 +6,34 @@ function formatCardNumber(digits) {
 }
 
 export default function RoleSelectScreen({ onSelectRole, tgUser }) {
-  const [masterStep, setMasterStep] = useState(false);
+  const [step, setStep] = useState('select'); // 'select' | 'client' | 'master'
   const [fullName, setFullName] = useState(tgUser?.first_name || '');
   const [phone, setPhone] = useState('+998 ');
+  const [clientLocation, setClientLocation] = useState('');
+  const [houseNumber, setHouseNumber] = useState('');
   const [passportId, setPassportId] = useState('');
   const [cardNumber, setCardNumber] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
   const [cardOwner, setCardOwner] = useState('');
   const [error, setError] = useState('');
+
+  const handleClientSubmit = (e) => {
+    e.preventDefault();
+    if (!fullName.trim() || phone.replace(/\D/g, '').length < 9) {
+      setError('Ism-familiya va telefon raqamingizni kiriting.');
+      return;
+    }
+    if (!clientLocation.trim() || !houseNumber.trim()) {
+      setError('Manzil (lokatsiya) va uy raqamini kiriting.');
+      return;
+    }
+    onSelectRole('client', {
+      fullName: fullName.trim(),
+      phone: phone.trim(),
+      location: clientLocation.trim(),
+      houseNumber: houseNumber.trim(),
+    });
+  };
 
   const handleMasterSubmit = (e) => {
     e.preventDefault();
@@ -39,7 +59,85 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
     });
   };
 
-  if (masterStep) {
+  if (step === 'client') {
+    return (
+      <div style={styles.page}>
+        <form onSubmit={handleClientSubmit} style={styles.stack}>
+          <div style={styles.sectionCard}>
+            <div style={styles.topPills}>
+              <span style={styles.bluePill}>UstaGoo</span>
+              <span style={styles.greenPill}>Mijoz profili</span>
+            </div>
+            <h1 style={styles.pageTitle}>Mijoz ma’lumotlari</h1>
+            <p style={styles.muted}>
+              Usta kelishi va bog‘lanishi uchun ism-familiya, telefon va manzilingizni kiriting.
+            </p>
+          </div>
+
+          <div style={styles.sectionCard}>
+            <label style={styles.fieldLabel}>
+              Ism-familiya
+              <input
+                type="text"
+                placeholder="Ali Valiyev"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                style={styles.input}
+                required
+              />
+            </label>
+            <label style={styles.fieldLabel}>
+              Telefon raqami
+              <div style={styles.inputWithIcon}>
+                <Phone size={15} color="#6b7280" />
+                <input
+                  type="tel"
+                  placeholder="+998 90 123 45 67"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  style={styles.bareInput}
+                  required
+                />
+              </div>
+            </label>
+            <label style={styles.fieldLabel}>
+              Manzil (lokatsiya / tuman, ko‘cha)
+              <input
+                type="text"
+                placeholder="Chilonzor tumani, 9-kvartal"
+                value={clientLocation}
+                onChange={(e) => setClientLocation(e.target.value)}
+                style={styles.input}
+                required
+              />
+            </label>
+            <label style={styles.fieldLabel}>
+              Uy / xonadon raqami
+              <input
+                type="text"
+                placeholder="12-uy, 45-xonadon"
+                value={houseNumber}
+                onChange={(e) => setHouseNumber(e.target.value)}
+                style={styles.input}
+                required
+              />
+            </label>
+          </div>
+
+          {error && <div style={styles.errorBox}>{error}</div>}
+
+          <button type="submit" style={styles.submitBtn}>
+            <CheckCircle2 size={18} /> Tasdiqlash va kirish
+          </button>
+          <button type="button" onClick={() => setStep('select')} style={styles.backBtn}>
+            Orqaga
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  if (step === 'master') {
     return (
       <div style={styles.page}>
         <form onSubmit={handleMasterSubmit} style={styles.stack}>
@@ -181,7 +279,7 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
           <button type="submit" style={styles.submitBtn}>
             <CheckCircle2 size={18} /> Tasdiqlash va kartani saqlash
           </button>
-          <button type="button" onClick={() => setMasterStep(false)} style={styles.backBtn}>
+          <button type="button" onClick={() => setStep('select')} style={styles.backBtn}>
             Orqaga
           </button>
         </form>
@@ -203,7 +301,10 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
         <div style={styles.buttons}>
           <button
             type="button"
-            onClick={() => onSelectRole('client')}
+            onClick={() => {
+              setError('');
+              setStep('client');
+            }}
             style={{ ...styles.roleBtn, ...styles.clientBtn }}
           >
             <UserCheck size={24} />
@@ -215,7 +316,10 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
 
           <button
             type="button"
-            onClick={() => setMasterStep(true)}
+            onClick={() => {
+              setError('');
+              setStep('master');
+            }}
             style={{ ...styles.roleBtn, ...styles.masterBtn }}
           >
             <Hammer size={24} />
