@@ -37,6 +37,7 @@ const TABS = [
 
 export default function App() {
   const [tgUser, setTgUser] = useState(null);
+  const [showSplash, setShowSplash] = useState(true);
   const [role, setRole] = useState(null);
   const [activeTab, setActiveTab] = useState('masters');
   const [providerMode, setProviderMode] = useState('master'); // 'master' | 'daily'
@@ -53,6 +54,11 @@ export default function App() {
   const [toast, setToast] = useState('');
 
   useEffect(() => {
+    const timer = setTimeout(() => setShowSplash(false), 1500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     const tg = window.Telegram?.WebApp;
     if (tg) {
       tg.ready();
@@ -67,6 +73,42 @@ export default function App() {
     setToast(msg);
     setTimeout(() => setToast(''), 3200);
   };
+
+  if (showSplash) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          background: '#163254',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 18,
+        }}
+      >
+        <div
+          style={{
+            width: 112,
+            height: 112,
+            borderRadius: '50%',
+            background: '#f58a1f',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <svg width="58" height="58" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+          </svg>
+        </div>
+        <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: -0.5 }}>
+          <span style={{ color: '#ffffff' }}>Usta</span>
+          <span style={{ color: '#f58a1f' }}>Goo</span>
+        </div>
+      </div>
+    );
+  }
 
   if (!role) {
     return (
