@@ -18,6 +18,7 @@ if (fs.existsSync(envPath)) {
 
 const TOKEN = process.env.BOT_TOKEN;
 const SUPPORT_TOKEN = process.env.SUPPORT_BOT_TOKEN;
+const HISOBOT_TOKEN = process.env.HISOBOT_BOT_TOKEN;
 const WEB_APP_URL = process.env.WEB_APP_URL || 'https://borjonovbobur-ops.github.io/ustaGoo/';
 
 if (!TOKEN) {
@@ -144,4 +145,14 @@ async function startPolling(token, name, handler) {
 startPolling(TOKEN, 'UstaGoo asosiy bot', handleMainMessage);
 if (SUPPORT_TOKEN) {
   startPolling(SUPPORT_TOKEN, 'UstaGooSupport_bot', handleSupportMessage);
+}
+if (HISOBOT_TOKEN) {
+  startPolling(HISOBOT_TOKEN, 'UstaGooHisobot', async (msg) => {
+    if ((msg.text || '').trim() === '/start') {
+      await tg(HISOBOT_TOKEN, 'sendMessage', {
+        chat_id: msg.chat.id,
+        text: 'UstaGooHisobot boti faol! Mijozlar yuklagan chek va buyurtma hisobotlari shu yerga kelib tushadi.',
+      });
+    }
+  });
 }
