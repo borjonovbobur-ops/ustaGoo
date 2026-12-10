@@ -44,6 +44,11 @@ export default function App() {
   const [orderTarget, setOrderTarget] = useState(null);
   const [orders, setOrders] = useState([]);
   const [masterWorking, setMasterWorking] = useState(true);
+  const [passportId, setPassportId] = useState('');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardOwner, setCardOwner] = useState('');
+  const [savedCardLast4, setSavedCardLast4] = useState('');
+  const [masterVerified, setMasterVerified] = useState(false);
   const [roleReason, setRoleReason] = useState('');
   const [toast, setToast] = useState('');
 
@@ -346,10 +351,11 @@ export default function App() {
                       <div>
                         Zakalat (40%): <strong>{formatSum(ord.zakalat)}</strong> ({ord.paymentMethod})
                       </div>
+                      <div>Chek: {ord.receiptName}</div>
                       {role === 'master' && (
                         <div style={{ color: '#059669', marginTop: 4 }}>
-                          Komissiya ({comm.ratePercent}%): {formatSum(comm.commission)} · Sof:{' '}
-                          {formatSum(comm.net)}
+                          Kartangizga (**** {savedCardLast4 || ord.masterCardLast4}) tushadigan sof:{' '}
+                          {formatSum(comm.net)} (Komissiya {comm.ratePercent}%: {formatSum(comm.commission)})
                         </div>
                       )}
                     </div>
@@ -425,6 +431,63 @@ export default function App() {
                 </div>
               )}
             </div>
+
+            {role === 'master' && (
+              <div style={styles.card}>
+                <h3 style={{ fontSize: 15, marginBottom: 8 }}>
+                  Shaxsni tasdiqlash va karta bog‘lash
+                </h3>
+                <p style={styles.muted}>
+                  Pasport (masalan: AE123456) va o‘z nomingizdagi kartani kiriting. Karta raqami saqlanmaydi, faqat oxirgi 4 raqam ko‘rsatiladi.
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+                  <input
+                    type="text"
+                    placeholder="Pasport seriya va raqami (AE123456)"
+                    value={passportId}
+                    onChange={(e) => setPassportId(e.target.value.toUpperCase())}
+                    style={styles.input}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Karta egasi F.I.Sh."
+                    value={cardOwner}
+                    onChange={(e) => setCardOwner(e.target.value)}
+                    style={styles.input}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Karta raqami (16 ta raqam)"
+                    maxLength={19}
+                    value={cardNumber}
+                    onChange={(e) => setCardNumber(e.target.value.replace(/\D/g, '').slice(0, 16))}
+                    style={styles.input}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!/^[A-Z]{2}\d{6,7}$/.test(passportId.trim())) {
+                        showToast('Pasport formati noto‘g‘ri (masalan: AE123456).');
+                        return;
+                      }
+                      if (cardNumber.length < 16 || !cardOwner.trim()) {
+                        showToast('16 xonali karta raqami va karta egasini kiriting.');
+                        return;
+                      }
+                      setSavedCardLast4(cardNumber.slice(-4));
+                      setMasterVerified(true);
+                      setCardNumber('');
+                      showToast(`Tasdiqlandi! Karta (**** ${cardNumber.slice(-4)}) bog‘landi.`);
+                    }}
+                    style={styles.primaryBtn}
+                  >
+                    {masterVerified
+                      ? `Tasdiqlangan (**** ${savedCardLast4})`
+                      : 'Tasdiqlash va kartani saqlash'}
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div style={styles.card}>
               <h3 style={{ fontSize: 15, marginBottom: 8 }}>Rolni o‘zgartirish</h3>

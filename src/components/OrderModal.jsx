@@ -10,6 +10,7 @@ export default function OrderModal({ target, mode, onClose, onConfirm }) {
   const [volume, setVolume] = useState(mode === 'master' ? 25 : 1);
   const [address, setAddress] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Click');
+  const [receiptName, setReceiptName] = useState('');
 
   if (!target) return null;
 
@@ -34,6 +35,8 @@ export default function OrderModal({ target, mode, onClose, onConfirm }) {
       remaining,
       address: address.trim(),
       paymentMethod,
+      masterCardLast4: target.cardLast4 || '0000',
+      receiptName: receiptName || 'Chek yuklanmadi',
       arrivalDate,
       status: 'active',
       rating: null,
@@ -122,7 +125,29 @@ export default function OrderModal({ target, mode, onClose, onConfirm }) {
               </span>
               <strong>{arrivalDate}</strong>
             </div>
+            {target.cardLast4 && (
+              <div style={styles.sumRow}>
+                <span>Usta kartasi:</span>
+                <strong>**** {target.cardLast4}</strong>
+              </div>
+            )}
           </div>
+
+          <label style={styles.label}>
+            To‘lov chekini yuklang (rasm yoki PDF)
+            <input
+              type="file"
+              accept="image/*,.pdf"
+              onChange={(e) => setReceiptName(e.target.files?.[0]?.name || '')}
+              style={styles.input}
+              required
+            />
+            {receiptName && (
+              <span style={{ fontSize: 12, color: '#059669' }}>
+                Yuklandi: {receiptName}
+              </span>
+            )}
+          </label>
 
           <button type="submit" style={styles.submitBtn}>
             {paymentMethod} orqali {formatSum(zakalat)} zakalat to‘lash
