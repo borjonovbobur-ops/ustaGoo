@@ -464,3 +464,370 @@ button:active {
     font-size: 12px;
   }
 }
+
+.roleSelectScreen {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  padding: 18px 22px 14px;
+  color: #f8fafc;
+  background:
+    radial-gradient(ellipse at 9% 9%, rgba(39, 101, 156, 0.22), transparent 35%),
+    radial-gradient(ellipse at 94% 12%, rgba(245, 138, 31, 0.14), transparent 33%),
+    linear-gradient(145deg, #0d1b2e 0%, #091323 56%, #101b2c 100%);
+}
+
+.roleSelectScreen::before,
+.roleSelectScreen::after {
+  position: absolute;
+  z-index: -1;
+  width: 390px;
+  height: 390px;
+  border: 1px solid rgba(111, 178, 224, 0.12);
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.roleSelectScreen::before {
+  top: -225px;
+  left: -205px;
+  box-shadow: 0 0 0 35px rgba(111, 178, 224, 0.025), 0 0 100px rgba(46, 143, 205, 0.1);
+}
+
+.roleSelectScreen::after {
+  top: -255px;
+  right: -205px;
+  border-color: rgba(245, 138, 31, 0.14);
+  box-shadow: 0 0 0 48px rgba(245, 138, 31, 0.025), 0 0 90px rgba(245, 138, 31, 0.08);
+}
+
+.roleAtmosphere {
+  position: absolute;
+  z-index: -1;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.roleAtmosphereBlue {
+  top: 38%;
+  left: -100px;
+  background: #1299ec;
+}
+
+.roleAtmosphereOrange {
+  right: -100px;
+  bottom: 4%;
+  background: #f58a1f;
+}
+
+.roleSelectContent {
+  display: flex;
+  width: min(100%, 700px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: auto;
+  text-align: center;
+}
+
+.roleSelectLogoFrame {
+  position: relative;
+  width: min(88vw, 540px);
+  height: clamp(220px, 44vw, 350px);
+  margin: -4px 0 -18px;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.roleSelectLogo {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: translateY(-50%);
+  filter: drop-shadow(0 10px 38px rgba(245, 138, 31, 0.12));
+}
+
+.roleSelectTitle {
+  color: #fff;
+  font-size: clamp(27px, 4.5vw, 38px);
+  font-weight: 800;
+  line-height: 1.15;
+  text-shadow: 0 2px 18px rgba(255, 255, 255, 0.16);
+}
+
+.roleSelectSubtitle {
+  max-width: 630px;
+  margin: 0 auto 10px;
+  color: #b7c4d2;
+  font-size: clamp(14px, 2.2vw, 18px);
+  line-height: 1.5;
+}
+
+.roleOptions {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.roleOption {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 238px;
+  grid-template-columns: minmax(190px, 0.9fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  padding: 12px 24px 12px 10px;
+  border: 2px solid;
+  border-radius: 28px;
+  color: #fff;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+}
+
+.roleOption::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.055), transparent 76%);
+  content: "";
+  pointer-events: none;
+}
+
+.roleOptionClient {
+  border-color: #3ba9e5;
+  background: linear-gradient(115deg, rgba(28, 72, 108, 0.94), rgba(13, 30, 50, 0.98) 66%);
+  box-shadow: inset 0 0 22px rgba(74, 169, 216, 0.13), 0 0 25px rgba(55, 169, 231, 0.17);
+}
+
+.roleOptionMaster {
+  border-color: #ed923d;
+  background: linear-gradient(115deg, rgba(79, 53, 37, 0.85), rgba(31, 29, 34, 0.98) 66%);
+  box-shadow: inset 0 0 22px rgba(245, 138, 31, 0.13), 0 0 25px rgba(245, 138, 31, 0.16);
+}
+
+.roleOption:hover {
+  transform: translateY(-3px);
+}
+
+.roleOptionClient:hover {
+  border-color: #71d1ff;
+  box-shadow: inset 0 0 26px rgba(74, 169, 216, 0.19), 0 0 34px rgba(55, 169, 231, 0.27);
+}
+
+.roleOptionMaster:hover {
+  border-color: #ffc078;
+  box-shadow: inset 0 0 26px rgba(245, 138, 31, 0.18), 0 0 34px rgba(245, 138, 31, 0.25);
+}
+
+.roleArtwork {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+.roleArtwork svg {
+  display: block;
+  width: min(100%, 235px);
+  max-height: 215px;
+  overflow: visible;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.2));
+}
+
+.roleOptionCopy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.roleOptionHeading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #f8fbff;
+  font-size: clamp(21px, 3.2vw, 29px);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.roleOptionClient .roleOptionHeading svg {
+  flex: 0 0 auto;
+  color: #4fc4fa;
+}
+
+.roleOptionMaster .roleOptionHeading svg {
+  flex: 0 0 auto;
+  color: #ffad4d;
+}
+
+.roleOptionDescription {
+  max-width: 345px;
+  color: #c2cfdd;
+  font-size: clamp(13px, 2vw, 17px);
+  line-height: 1.5;
+}
+
+.roleOptionAction {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 3px;
+  padding: 9px 16px;
+  border: 1px solid rgba(154, 221, 255, 0.55);
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(180deg, #40b4ed, #2077d4);
+  box-shadow: 0 5px 16px rgba(36, 145, 221, 0.32);
+  font-size: clamp(12px, 1.8vw, 16px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.roleOptionMaster .roleOptionAction {
+  border-color: rgba(255, 198, 129, 0.64);
+  background: linear-gradient(180deg, #f8a344, #e87624);
+  box-shadow: 0 5px 16px rgba(239, 131, 43, 0.3);
+}
+
+.roleSelectHint {
+  margin-top: 3px;
+  color: #aab8c8;
+  font-size: 13px;
+  text-align: center;
+}
+
+.roleSelectFooter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  margin-top: 2px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  color: #aab8c8;
+  font-size: 13px;
+}
+
+@media (max-width: 520px) {
+  .roleSelectScreen {
+    padding: 10px 14px 12px;
+  }
+
+  .roleSelectContent {
+    gap: 9px;
+  }
+
+  .roleSelectLogoFrame {
+    width: min(92vw, 440px);
+    height: clamp(210px, 60vw, 290px);
+    margin: -4px 0 -16px;
+  }
+
+  .roleSelectSubtitle {
+    margin-bottom: 5px;
+  }
+
+  .roleOptions {
+    gap: 14px;
+  }
+
+  .roleOption {
+    min-height: 176px;
+    grid-template-columns: minmax(105px, 0.82fr) minmax(0, 1.45fr);
+    gap: 4px;
+    padding: 10px 12px 10px 5px;
+    border-radius: 22px;
+  }
+
+  .roleArtwork svg {
+    width: 125%;
+    max-height: 158px;
+  }
+
+  .roleOptionCopy {
+    gap: 7px;
+  }
+
+  .roleOptionHeading {
+    gap: 7px;
+    font-size: clamp(18px, 5vw, 23px);
+  }
+
+  .roleOptionHeading svg {
+    width: 23px;
+    height: 23px;
+  }
+
+  .roleOptionDescription {
+    font-size: 13px;
+    line-height: 1.38;
+  }
+
+  .roleOptionAction {
+    min-height: 38px;
+    gap: 6px;
+    padding: 8px 11px;
+    font-size: 11px;
+  }
+
+  .roleOptionAction svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .roleSelectHint,
+  .roleSelectFooter {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 360px) {
+  .roleOption {
+    min-height: 164px;
+    grid-template-columns: 90px minmax(0, 1fr);
+  }
+
+  .roleOptionHeading {
+    font-size: 17px;
+  }
+
+  .roleOptionDescription {
+    font-size: 12px;
+  }
+
+  .roleOptionAction {
+    padding: 7px 9px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roleOption {
+    transition: none;
+  }
+}

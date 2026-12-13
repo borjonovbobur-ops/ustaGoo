@@ -1,9 +1,60 @@
 import React, { useState } from 'react';
-import { CheckCircle2, CreditCard, Hammer, Phone, Shield, UserCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, CreditCard, Hammer, Phone, Shield, UserCheck } from 'lucide-react';
 import { DAILY_CATEGORIES, MASTER_CATEGORIES } from '../data/mockData';
 
 function formatCardNumber(digits) {
   return digits.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+}
+
+function RoleArtwork({ role }) {
+  const isClient = role === 'client';
+
+  return (
+    <svg viewBox="0 0 220 180" aria-hidden="true" focusable="false">
+      <circle cx="108" cy="103" r="73" fill={isClient ? '#4aa9d8' : '#f7a640'} opacity="0.42" />
+      <circle cx="108" cy="103" r="58" fill={isClient ? '#73c7eb' : '#ffc15c'} opacity="0.24" />
+      {isClient ? (
+        <>
+          <path d="M13 85 51 54l38 31v48H18V85Z" fill="#f1f7ff" stroke="#1b4162" strokeWidth="5" strokeLinejoin="round" />
+          <path d="m8 86 43-36 43 36" fill="none" stroke="#f58a1f" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M43 133v-30h20v30" fill="#77bce6" stroke="#1b4162" strokeWidth="4" />
+          <path d="M27 99h10M69 99h9" stroke="#5aa5d2" strokeWidth="4" strokeLinecap="round" />
+          <path d="M27 47c-9 0-16-7-16-16 0-9 7-16 16-16s16 7 16 16c0 11-16 30-16 30s-16-19-16-30" fill="#f47761" />
+          <circle cx="27" cy="31" r="5" fill="#ffe2cf" />
+          <path d="M91 141c2-27 13-43 30-43s29 16 31 43" fill="#2589c5" />
+          <circle cx="120" cy="68" r="22" fill="#f1b18c" />
+          <path d="M99 68c1-21 11-31 25-29 12 1 19 10 18 24l-7-8-7 4-17-2-5 12Z" fill="#543c38" />
+          <path d="M107 98c8 7 19 7 27 0l11 42h-47Z" fill="#2f99d1" />
+          <path d="M103 112 89 128M141 112l12 9" stroke="#f1b18c" strokeWidth="9" strokeLinecap="round" />
+          <g transform="rotate(-12 158 120)">
+            <rect x="148" y="96" width="21" height="39" rx="4" fill="#17283c" stroke="#d7e9f4" strokeWidth="3" />
+            <rect x="152" y="102" width="13" height="22" rx="2" fill="#60b6e4" />
+            <circle cx="158.5" cy="129" r="1.8" fill="#fff" />
+          </g>
+          <circle cx="182" cy="51" r="23" fill="#f8b94d" stroke="#25374d" strokeWidth="3" />
+          <path d="M169 50c2-12 8-17 15-17s13 5 15 17h-30Z" fill="#ffd46a" />
+          <path d="M174 50v-5h20v5M177 57h14" stroke="#263b52" strokeWidth="3" strokeLinecap="round" />
+        </>
+      ) : (
+        <>
+          <rect x="15" y="109" width="48" height="35" rx="7" fill="#d97829" stroke="#293b50" strokeWidth="4" />
+          <path d="M26 108v-9h26v9M15 122h48" fill="none" stroke="#293b50" strokeWidth="4" strokeLinejoin="round" />
+          <rect x="34" y="124" width="11" height="9" rx="2" fill="#ffd06a" />
+          <path d="M158 26 165 17l7 8 11-1 1 11 8 7-8 8 1 11-11 1-7 8-7-8-11 1-1-11-8-8 8-7-1-11 11 1Z" fill="#f7c45e" opacity="0.9" />
+          <circle cx="166" cy="41" r="8" fill="#34475c" />
+          <path d="M88 143c2-29 13-45 32-45s31 16 33 45" fill="#244263" />
+          <circle cx="120" cy="66" r="22" fill="#e9a47e" />
+          <path d="M99 64c1-19 10-29 23-29 13 0 21 9 22 25l-9-6-10 1-8-5-8 9Z" fill="#4a3834" />
+          <path d="m99 49 7-16 18-6 17 7 5 15-8-5-2-7-9-3-15 5-6 11Z" fill="#ffbd45" stroke="#293b50" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M94 111c12 8 34 8 51 0l8 32H87Z" fill="#345879" />
+          <path d="M99 112 83 126M146 111l15 11" stroke="#e9a47e" strokeWidth="9" strokeLinecap="round" />
+          <path d="m160 123 20-30m-25 34 28-42m-31 41 13 9" stroke="#d9e3ee" strokeWidth="5" strokeLinecap="round" />
+          <path d="M177 91 187 80l6 3-10 14" fill="#f4a52f" stroke="#293b50" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M72 91h11m-5-6v12" stroke="#ffd36a" strokeWidth="3" strokeLinecap="round" />
+        </>
+      )}
+    </svg>
+  );
 }
 
 export default function RoleSelectScreen({ onSelectRole, tgUser, lang = 'uz' }) {
@@ -381,33 +432,55 @@ export default function RoleSelectScreen({ onSelectRole, tgUser, lang = 'uz' }) 
   }
 
   return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <div style={styles.logoBadge}>UstaGoo</div>
-        <h1 style={styles.title}>
+    <div className="roleSelectScreen">
+      <div className="roleAtmosphere roleAtmosphereBlue" />
+      <div className="roleAtmosphere roleAtmosphereOrange" />
+      <main className="roleSelectContent">
+        <div className="roleSelectLogoFrame">
+          <img
+            className="roleSelectLogo"
+            src="./ustagoo-logo.png?v=2"
+            alt="UstaGoo — ustalar sizning xizmatingizda"
+          />
+        </div>
+        <h1 className="roleSelectTitle">
           {t('Assalomu alaykum', 'Здравствуйте')}{tgUser?.first_name ? `, ${tgUser.first_name}` : ''}!
         </h1>
-        <p style={styles.subtitle}>
+        <p className="roleSelectSubtitle">
           {t(
             'Uy ustasi yoki kunlik ishchi topish, zakalat to‘lash va buyurtmalarni boshqarish uchun rolingizni tanlang.',
             'Выберите роль для поиска мастера или ежедневного работника, оплаты и управления заказами.'
           )}
         </p>
 
-        <div style={styles.buttons}>
+        <div className="roleOptions">
           <button
             type="button"
             onClick={() => {
               setError('');
               setStep('client');
             }}
-            style={{ ...styles.roleBtn, ...styles.clientBtn }}
+            className="roleOption roleOptionClient"
           >
-            <UserCheck size={24} />
-            <div style={styles.btnText}>
-              <span style={styles.btnTitle}>{t('Men mijozman', 'Я клиент')}</span>
-              <span style={styles.btnDesc}>{t('Usta yoki kunlik ishchi topish', 'Найти мастера или ежедневного работника')}</span>
-            </div>
+            <span className="roleArtwork roleArtworkClient">
+              <RoleArtwork role="client" />
+            </span>
+            <span className="roleOptionCopy">
+              <span className="roleOptionHeading">
+                <UserCheck size={28} />
+                <span>{t('Men mijozman', 'Я клиент')}</span>
+              </span>
+              <span className="roleOptionDescription">
+                {t(
+                  'Usta toping, buyurtma bering va ishlarni kuzatib boring.',
+                  'Найдите мастера, оформите заказ и следите за работой.'
+                )}
+              </span>
+              <span className="roleOptionAction">
+                {t('Xizmatlardan foydalanish', 'Найти мастера')}
+                <ArrowRight size={18} />
+              </span>
+            </span>
           </button>
 
           <button
@@ -416,16 +489,42 @@ export default function RoleSelectScreen({ onSelectRole, tgUser, lang = 'uz' }) 
               setError('');
               setStep('master');
             }}
-            style={{ ...styles.roleBtn, ...styles.masterBtn }}
+            className="roleOption roleOptionMaster"
           >
-            <Hammer size={24} />
-            <div style={styles.btnText}>
-              <span style={styles.btnTitle}>{t('Men ustaman', 'Я мастер')}</span>
-              <span style={styles.btnDesc}>{t('Buyurtmalar qabul qilish va navbat', 'Принимать заказы и работать по очереди')}</span>
-            </div>
+            <span className="roleArtwork roleArtworkMaster">
+              <RoleArtwork role="master" />
+            </span>
+            <span className="roleOptionCopy">
+              <span className="roleOptionHeading">
+                <Hammer size={28} />
+                <span>{t('Men ustaman', 'Я мастер')}</span>
+              </span>
+              <span className="roleOptionDescription">
+                {t(
+                  'Xizmatlaringizni taklif qiling, buyurtmalar qabul qiling va daromad oling.',
+                  'Предлагайте услуги, принимайте заказы и зарабатывайте.'
+                )}
+              </span>
+              <span className="roleOptionAction">
+                {t('Ish boshlash va daromad olish', 'Начать работать')}
+                <ArrowRight size={18} />
+              </span>
+            </span>
           </button>
         </div>
-      </div>
+
+        <p className="roleSelectHint">
+          {t(
+            'Istalgan vaqtda profil orqali rolni o‘zgartirish mumkin',
+            'Вы можете изменить роль в профиле в любое время'
+          )}
+        </p>
+        <footer className="roleSelectFooter">
+          <span>{t('Yordam kerakmi?', 'Нужна помощь?')}</span>
+          <span aria-hidden="true">•</span>
+          <span>{lang === 'ru' ? 'Русский' : 'O‘zbekcha'}</span>
+        </footer>
+      </main>
     </div>
   );
 }
@@ -551,49 +650,4 @@ const styles = {
     padding: 6,
     cursor: 'pointer',
   },
-  container: {
-    minHeight: '100vh',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 16,
-    background: 'linear-gradient(135deg, #eff6ff 0%, #f4f6f9 100%)',
-  },
-  card: {
-    width: '100%',
-    maxWidth: 420,
-    background: '#fff',
-    borderRadius: 20,
-    padding: 24,
-    boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08)',
-    textAlign: 'center',
-  },
-  logoBadge: {
-    display: 'inline-block',
-    background: '#2563eb',
-    color: '#fff',
-    fontWeight: 700,
-    fontSize: 14,
-    padding: '6px 14px',
-    borderRadius: 999,
-    marginBottom: 16,
-  },
-  title: { fontSize: 22, fontWeight: 700, marginBottom: 8 },
-  subtitle: { fontSize: 14, color: '#6b7280', lineHeight: 1.5, marginBottom: 24 },
-  buttons: { display: 'flex', flexDirection: 'column', gap: 12 },
-  roleBtn: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 14,
-    padding: 16,
-    borderRadius: 14,
-    border: '1px solid #e5e7eb',
-    cursor: 'pointer',
-    textAlign: 'left',
-  },
-  clientBtn: { background: '#eff6ff', color: '#1d4ed8', borderColor: '#bfdbfe' },
-  masterBtn: { background: '#ecfdf5', color: '#047857', borderColor: '#a7f3d0' },
-  btnText: { display: 'flex', flexDirection: 'column', gap: 2 },
-  btnTitle: { fontSize: 16, fontWeight: 700 },
-  btnDesc: { fontSize: 13, opacity: 0.85 },
 };
