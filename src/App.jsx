@@ -268,6 +268,7 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [openRule, setOpenRule] = useState(0);
   const [selectedWork, setSelectedWork] = useState(null);
+  const [selectedMaster, setSelectedMaster] = useState(null);
   const [screenLoading, setScreenLoading] = useState(true);
   const [guideIndex, setGuideIndex] = useState(0);
   const [masterWorks, setMasterWorks] = useState(() => {
@@ -1018,7 +1019,13 @@ export default function App() {
                             ) : (
                               <div style={styles.masterAvatar}>{m.fullName?.charAt(0) || 'U'}</div>
                             )}
-                            <strong>{m.fullName}</strong>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedMaster(m)}
+                              style={styles.masterNameButton}
+                            >
+                              {m.fullName}
+                            </button>
                             {m.verified && (
                               <span style={styles.verifiedBadge}>
                                 <CheckCircle2 size={13} /> Tasdiqlangan
@@ -2022,6 +2029,146 @@ export default function App() {
         })}
       </nav>
 
+      {selectedMaster && (
+        <div
+          style={styles.workModalOverlay}
+          onClick={() => setSelectedMaster(null)}
+        >
+          <div
+            style={styles.workModal}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div style={styles.workModalHeader}>
+              <div style={styles.masterDetailIdentity}>
+                {selectedMaster.photoUrl ? (
+                  <img
+                    src={selectedMaster.photoUrl}
+                    alt={selectedMaster.fullName}
+                    style={styles.masterDetailAvatar}
+                  />
+                ) : (
+                  <div style={styles.masterDetailAvatarFallback}>
+                    {selectedMaster.fullName?.charAt(0) || 'U'}
+                  </div>
+                )}
+                <div>
+                  <h2 style={{ fontSize: 18 }}>{selectedMaster.fullName}</h2>
+                  <p style={styles.muted}>{selectedMaster.categoryName}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedMaster(null)}
+                style={styles.closeIcon}
+                aria-label="Yopish"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {selectedMaster.masterSkill && (
+              <p style={styles.masterDetailSkill}>
+                <strong>Ustaligi:</strong> {selectedMaster.masterSkill}
+              </p>
+            )}
+            <div style={styles.masterDetailRating}>
+              <RatingStars
+                value={selectedMaster.reviewCount ? selectedMaster.rating : 0}
+                size={15}
+              />
+              <strong>
+                {selectedMaster.reviewCount
+                  ? Number(selectedMaster.rating).toFixed(1)
+                  : '0'}
+                /10
+              </strong>
+              <span style={styles.muted}>
+                {selectedMaster.reviewCount || 0} ta mijoz bahosi
+              </span>
+            </div>
+
+            <div style={styles.masterDetailCardNumber}>
+              <CreditCard size={17} />
+              <span>
+                Karta: {selectedMaster.cardLast4
+                  ? `**** **** **** ${selectedMaster.cardLast4}`
+                  : 'bog‘lanmagan'}
+              </span>
+            </div>
+            <p style={styles.muted}>
+              To‘liq karta raqami xavfsizlik uchun saqlanmaydi.
+            </p>
+
+            <h3 style={styles.masterDetailSectionTitle}>Bajargan ishlari</h3>
+            {masterWorks.filter(
+              (work) =>
+                work.masterId === selectedMaster.id ||
+                work.masterName === selectedMaster.fullName
+            ).length === 0 ? (
+              <p style={styles.muted}>Hozircha ish rasmlari qo‘shilmagan.</p>
+            ) : (
+              <div style={styles.masterDetailWorks}>
+                {masterWorks
+                  .filter(
+                    (work) =>
+                      work.masterId === selectedMaster.id ||
+                      work.masterName === selectedMaster.fullName
+                  )
+                  .map((work) => (
+                    <button
+                      key={work.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedMaster(null);
+                        setSelectedWork(work);
+                        changeTab('works');
+                      }}
+                      style={styles.masterDetailWork}
+                    >
+                      <img
+                        src={work.after}
+                        alt={work.title}
+                        style={{ width: '100%', height: 100, objectFit: 'cover', display: 'block' }}
+                      />
+                      <span style={{ display: 'block', padding: 7 }}>{work.title}</span>
+                    </button>
+                  ))}
+              </div>
+            )}
+
+            <h3 style={styles.masterDetailSectionTitle}>Mijozlar izohlari</h3>
+            {(selectedMaster.reviews || []).length === 0 ? (
+              <p style={styles.muted}>Hali mijozlar izoh qoldirmagan.</p>
+            ) : (
+              [...selectedMaster.reviews].reverse().map((review) => (
+                <div key={review.id} style={styles.masterReview}>
+                  <div style={styles.reviewHeading}>
+                    <strong>{review.reviewerName}</strong>
+                    <span style={styles.reviewScore}>
+                      <Star size={12} fill="#f59e0b" color="#f59e0b" />
+                      {review.rating}/10
+                    </span>
+                  </div>
+                  <p style={styles.muted}>{review.comment}</p>
+                </div>
+              ))
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedMaster(null);
+                setOrderTarget(selectedMaster);
+                setProviderMode('master');
+              }}
+              style={{ ...styles.primaryBtn, width: '100%', marginTop: 14 }}
+            >
+              Buyurtma berish
+            </button>
+          </div>
+        </div>
+      )}
+
       {ratingOrderId && (
         <div style={styles.reviewModalOverlay}>
           <div style={styles.reviewModal}>
@@ -2252,6 +2399,16 @@ const styles = {
     justifyContent: 'center',
     fontWeight: 800,
   },
+  masterNameButton: {
+    border: 'none',
+    padding: 0,
+    background: 'transparent',
+    color: '#111827',
+    fontSize: 15,
+    fontWeight: 700,
+    cursor: 'pointer',
+    textAlign: 'left',
+  },
   favoriteBtn: {
     border: 'none',
     background: 'transparent',
@@ -2433,6 +2590,69 @@ const styles = {
     textAlign: 'center',
     color: '#b45309',
     marginTop: 4,
+  },
+  masterDetailIdentity: { display: 'flex', alignItems: 'center', gap: 10 },
+  masterDetailAvatar: {
+    width: 54,
+    height: 54,
+    borderRadius: '50%',
+    objectFit: 'cover',
+  },
+  masterDetailAvatarFallback: {
+    width: 54,
+    height: 54,
+    borderRadius: '50%',
+    background: '#2563eb',
+    color: '#fff',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontSize: 22,
+    fontWeight: 800,
+  },
+  masterDetailSkill: {
+    marginTop: 12,
+    fontSize: 13,
+    lineHeight: 1.5,
+    color: '#374151',
+  },
+  masterDetailRating: {
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 7,
+    marginTop: 12,
+  },
+  masterDetailCardNumber: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 14,
+    padding: 10,
+    borderRadius: 10,
+    background: '#f8fafc',
+    fontSize: 13,
+    fontWeight: 600,
+  },
+  masterDetailSectionTitle: {
+    fontSize: 14,
+    marginTop: 18,
+    marginBottom: 8,
+  },
+  masterDetailWorks: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    gap: 8,
+  },
+  masterDetailWork: {
+    border: '1px solid #e5e7eb',
+    background: '#fff',
+    borderRadius: 10,
+    overflow: 'hidden',
+    textAlign: 'left',
+    fontSize: 11,
+    fontWeight: 600,
+    cursor: 'pointer',
   },
   muted: { fontSize: 12, color: '#6b7280', marginTop: 2 },
   cardBottom: {
