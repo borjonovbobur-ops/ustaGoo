@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { CheckCircle2, CreditCard, Hammer, Phone, Shield, UserCheck } from 'lucide-react';
+import { DAILY_CATEGORIES, MASTER_CATEGORIES } from '../data/mockData';
 
 function formatCardNumber(digits) {
   return digits.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
 }
 
-export default function RoleSelectScreen({ onSelectRole, tgUser }) {
+export default function RoleSelectScreen({ onSelectRole, tgUser, lang = 'uz' }) {
+  const t = (uz, ru) => (lang === 'ru' ? ru : uz);
   const [step, setStep] = useState('select'); // 'select' | 'client' | 'master'
   const [fullName, setFullName] = useState(tgUser?.first_name || '');
   const [phone, setPhone] = useState('+998 ');
@@ -15,6 +17,10 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
   const [cardNumber, setCardNumber] = useState('');
   const [cardOwner, setCardOwner] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
+  const [category, setCategory] = useState('');
+  const [workMode, setWorkMode] = useState('usta');
+  const [dailyCategory, setDailyCategory] = useState('');
+  const [masterSkill, setMasterSkill] = useState('');
   const [error, setError] = useState('');
 
   const handleClientSubmit = (e) => {
@@ -41,6 +47,18 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
       setError('To‘liq ism-familiya va telefon raqamingizni kiriting.');
       return;
     }
+    if (workMode !== 'kunlik' && !category) {
+      setError('Ish yo‘nalishini tanlang.');
+      return;
+    }
+    if (workMode !== 'usta' && !dailyCategory) {
+      setError('Kunlik ish yo‘nalishini tanlang.');
+      return;
+    }
+    if (!masterSkill.trim()) {
+      setError('Qaysi ustalikni bajara olishingizni qisqacha yozing.');
+      return;
+    }
     if (!/^[A-Z]{2}\s?\d{6,7}$/.test(passportId.trim())) {
       setError('Pasport seriya va raqamini to‘g‘ri kiriting (masalan: AE 123456).');
       return;
@@ -49,6 +67,8 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
       setError('16 xonali karta raqami va karta egasini kiriting.');
       return;
     }
+    const selectedCategory = MASTER_CATEGORIES.find((item) => item.id === category);
+    const selectedDailyCategory = DAILY_CATEGORIES.find((item) => item.id === dailyCategory);
     onSelectRole('master', {
       fullName: fullName.trim(),
       phone: phone.trim(),
@@ -56,6 +76,19 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
       cardOwner: cardOwner.trim().toUpperCase(),
       cardLast4: cardNumber.slice(-4),
       photoUrl,
+      m2Price: selectedCategory?.defaultPrice || 0,
+      experienceYears: 0,
+      masterSkill: masterSkill.trim(),
+      workMode,
+      category: workMode === 'kunlik' ? dailyCategory : category,
+      categoryName:
+        workMode === 'usta'
+          ? selectedCategory?.name || ''
+          : workMode === 'kunlik'
+          ? selectedDailyCategory?.name || ''
+          : `${selectedCategory?.name || ''} / ${selectedDailyCategory?.name || ''}`,
+      dailyCategory,
+      dailyCategoryName: selectedDailyCategory?.name || '',
     });
   };
 
@@ -68,15 +101,18 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
               <span style={styles.bluePill}>UstaGoo</span>
               <span style={styles.greenPill}>Mijoz profili</span>
             </div>
-            <h1 style={styles.pageTitle}>Mijoz ma’lumotlari</h1>
+            <h1 style={styles.pageTitle}>{t('Mijoz ma’lumotlari', 'Данные клиента')}</h1>
             <p style={styles.muted}>
-              Usta kelishi va bog‘lanishi uchun ism-familiya, telefon va manzilingizni kiriting.
+              {t(
+                'Usta kelishi va bog‘lanishi uchun ism-familiya, telefon va manzilingizni kiriting.',
+                'Введите имя, телефон и адрес для приезда мастера и связи с ним.'
+              )}
             </p>
           </div>
 
           <div style={styles.sectionCard}>
             <label style={styles.fieldLabel}>
-              Ism-familiya
+              {t('Ism-familiya', 'Имя и фамилия')}
               <input
                 type="text"
                 placeholder="Ali Valiyev"
@@ -87,7 +123,7 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
               />
             </label>
             <label style={styles.fieldLabel}>
-              Telefon raqami
+              {t('Telefon raqami', 'Номер телефона')}
               <div style={styles.inputWithIcon}>
                 <Phone size={15} color="#6b7280" />
                 <input
@@ -101,7 +137,7 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
               </div>
             </label>
             <label style={styles.fieldLabel}>
-              Manzil (lokatsiya / tuman, ko‘cha)
+              {t('Manzil (lokatsiya / tuman, ko‘cha)', 'Адрес (район, улица)')}
               <input
                 type="text"
                 placeholder="Chilonzor tumani, 9-kvartal"
@@ -112,7 +148,7 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
               />
             </label>
             <label style={styles.fieldLabel}>
-              Uy / xonadon raqami
+              {t('Uy / xonadon raqami', 'Номер дома / квартиры')}
               <input
                 type="text"
                 placeholder="12-uy, 45-xonadon"
@@ -127,7 +163,7 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
           {error && <div style={styles.errorBox}>{error}</div>}
 
           <button type="submit" style={styles.submitBtn}>
-            <CheckCircle2 size={18} /> Tasdiqlash va kirish
+            <CheckCircle2 size={18} /> {t('Tasdiqlash va kirish', 'Подтвердить и войти')}
           </button>
           <button type="button" onClick={() => setStep('select')} style={styles.backBtn}>
             Orqaga
@@ -146,19 +182,22 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
               <span style={styles.bluePill}>UstaGoo</span>
               <span style={styles.greenPill}>Usta profili</span>
             </div>
-            <h1 style={styles.pageTitle}>Pasport va bank kartasi</h1>
+            <h1 style={styles.pageTitle}>{t('Pasport va bank kartasi', 'Паспорт и банковская карта')}</h1>
             <p style={styles.muted}>
-              Buyurtma pullari kartangizga tushishi va shaxsingiz tasdiqlanishi uchun ma’lumotlarni kiriting.
+              {t(
+                'Buyurtma pullari kartangizga tushishi va shaxsingiz tasdiqlanishi uchun ma’lumotlarni kiriting.',
+                'Введите данные для подтверждения личности и получения оплаты на вашу карту.'
+              )}
             </p>
           </div>
 
           <div style={styles.sectionCard}>
             <div style={styles.cardHeader}>
               <Shield size={16} color="#2563eb" />
-              <strong>Shaxsiy ma’lumotlar</strong>
+              <strong>{t('Shaxsiy ma’lumotlar', 'Личные данные')}</strong>
             </div>
             <label style={styles.fieldLabel}>
-              To‘liq ism-familiya
+              {t('To‘liq ism-familiya', 'Полное имя и фамилия')}
               <input
                 type="text"
                 placeholder="Jasur Karimov"
@@ -169,7 +208,7 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
               />
             </label>
             <label style={styles.fieldLabel}>
-              Telefon raqami
+              {t('Telefon raqami', 'Номер телефона')}
               <div style={styles.inputWithIcon}>
                 <Phone size={15} color="#6b7280" />
                 <input
@@ -183,7 +222,66 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
               </div>
             </label>
             <label style={styles.fieldLabel}>
-              Pasport seriyasi va raqami
+              {t('Ish turi', 'Тип работы')}
+              <select
+                value={workMode}
+                onChange={(e) => setWorkMode(e.target.value)}
+                style={styles.input}
+              >
+                <option value="usta">{t('Usta ishi', 'Работа мастера')}</option>
+                <option value="kunlik">{t('Kunlik ishchi', 'Ежедневный работник')}</option>
+                <option value="ikkalasi">{t('Ikkalasi', 'Оба вида')}</option>
+              </select>
+            </label>
+            {workMode !== 'kunlik' && (
+            <label style={styles.fieldLabel}>
+              {t('Ish yo‘nalishi', 'Направление работы')}
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                style={styles.input}
+                required
+              >
+                <option value="">{t('Yo‘nalishni tanlang', 'Выберите направление')}</option>
+                {MASTER_CATEGORIES.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            )}
+            {workMode !== 'usta' && (
+            <label style={styles.fieldLabel}>
+              {t('Kunlik ish turi', 'Тип ежедневной работы')}
+              <select
+                value={dailyCategory}
+                onChange={(e) => setDailyCategory(e.target.value)}
+                style={styles.input}
+                required
+              >
+                <option value="">{t('Kunlik ishni tanlang', 'Выберите тип работы')}</option>
+                {DAILY_CATEGORIES.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            )}
+            <label style={styles.fieldLabel}>
+              {t('Qanday ustalik bilan ishlaysiz', 'Какими навыками вы владеете')}
+              <textarea
+                placeholder="Masalan: suv quvurlarini almashtirish, oqava va isitgich tizimlarini o’rnatish"
+                value={masterSkill}
+                onChange={(e) => setMasterSkill(e.target.value)}
+                style={{ ...styles.input, minHeight: 72, resize: 'vertical' }}
+                required
+              />
+              <span style={styles.hint}>{t('Mijozga bajara oladigan ishlaringizni yozing.', 'Опишите работы, которые вы можете выполнять для клиента.')}</span>
+            </label>
+            <label style={styles.fieldLabel}>
+              {t('Pasport seriyasi va raqami', 'Серия и номер паспорта')}
               <input
                 type="text"
                 placeholder="AE 123456"
@@ -195,7 +293,7 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
               <span style={styles.hint}>Masalan: AE 123456</span>
             </label>
             <label style={styles.fieldLabel}>
-              Ustaning o‘z rasmi
+              {t('Ustaning o‘z rasmi', 'Личное фото мастера')}
               <input
                 type="file"
                 accept="image/*"
@@ -287,10 +385,13 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
       <div style={styles.card}>
         <div style={styles.logoBadge}>UstaGoo</div>
         <h1 style={styles.title}>
-          Assalomu alaykum{tgUser?.first_name ? `, ${tgUser.first_name}` : ''}!
+          {t('Assalomu alaykum', 'Здравствуйте')}{tgUser?.first_name ? `, ${tgUser.first_name}` : ''}!
         </h1>
         <p style={styles.subtitle}>
-          Uy ustasi yoki kunlik ishchi topish, zakalat to‘lash va buyurtmalarni boshqarish uchun rolingizni tanlang.
+          {t(
+            'Uy ustasi yoki kunlik ishchi topish, zakalat to‘lash va buyurtmalarni boshqarish uchun rolingizni tanlang.',
+            'Выберите роль для поиска мастера или ежедневного работника, оплаты и управления заказами.'
+          )}
         </p>
 
         <div style={styles.buttons}>
@@ -304,8 +405,8 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
           >
             <UserCheck size={24} />
             <div style={styles.btnText}>
-              <span style={styles.btnTitle}>Men mijozman</span>
-              <span style={styles.btnDesc}>Usta yoki kunlik ishchi topish</span>
+              <span style={styles.btnTitle}>{t('Men mijozman', 'Я клиент')}</span>
+              <span style={styles.btnDesc}>{t('Usta yoki kunlik ishchi topish', 'Найти мастера или ежедневного работника')}</span>
             </div>
           </button>
 
@@ -319,8 +420,8 @@ export default function RoleSelectScreen({ onSelectRole, tgUser }) {
           >
             <Hammer size={24} />
             <div style={styles.btnText}>
-              <span style={styles.btnTitle}>Men ustaman</span>
-              <span style={styles.btnDesc}>Buyurtmalar qabul qilish va navbat</span>
+              <span style={styles.btnTitle}>{t('Men ustaman', 'Я мастер')}</span>
+              <span style={styles.btnDesc}>{t('Buyurtmalar qabul qilish va navbat', 'Принимать заказы и работать по очереди')}</span>
             </div>
           </button>
         </div>

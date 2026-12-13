@@ -5,8 +5,12 @@ import {
   ClipboardList,
   HardHat,
   HelpCircle,
+  Heart,
+  Bell,
+  MapPin,
   ShieldCheck,
   Star,
+  Trash2,
   User,
   Users,
 } from 'lucide-react';
@@ -35,6 +39,26 @@ const TABS = [
   { id: 'profile', label: 'Profil', icon: User },
 ];
 
+function sortMasters(masters) {
+  const categoryOrder = Object.fromEntries(
+    MASTER_CATEGORIES.map((category, index) => [category.id, index])
+  );
+
+  return [...masters].sort((a, b) => {
+    const categoryDiff =
+      (categoryOrder[a.category] ?? 999) - (categoryOrder[b.category] ?? 999);
+    if (categoryDiff !== 0) return categoryDiff;
+    if (Boolean(a.isNew) !== Boolean(b.isNew)) return a.isNew ? -1 : 1;
+
+    const orderDiff = (b.completedOrders || 0) - (a.completedOrders || 0);
+    if (orderDiff !== 0) return orderDiff;
+
+    const ratingDiff = (b.rating || 0) - (a.rating || 0);
+    if (ratingDiff !== 0) return ratingDiff;
+    return (b.createdAt || 0) - (a.createdAt || 0);
+  });
+}
+
 export default function App() {
   const [tgUser, setTgUser] = useState(null);
   const [showSplash, setShowSplash] = useState(true);
@@ -52,8 +76,26 @@ export default function App() {
       return null;
     }
   });
-  const [lang, setLang] = useState('uz');
-  const [masterWorkMode, setMasterWorkMode] = useState('usta'); // 'usta' | 'kunlik' | 'ikkalasi'
+  const [masters, setMasters] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('ustagoo_masters') || '[]');
+      return sortMasters([...MASTERS, ...(Array.isArray(saved) ? saved : [])]);
+    } catch {
+      return sortMasters(MASTERS);
+    }
+  });
+  const [dailyWorkers, setDailyWorkers] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('ustagoo_daily_workers') || '[]');
+      return [...DAILY_WORKERS, ...(Array.isArray(saved) ? saved : [])];
+    } catch {
+      return [...DAILY_WORKERS];
+    }
+  });
+  const [lang, setLang] = useState(() => localStorage.getItem('ustagoo_lang') || 'uz');
+  const [masterWorkMode, setMasterWorkMode] = useState(
+    () => userProfile?.workMode || 'usta'
+  );
   const [activeTab, setActiveTab] = useState('masters');
   const [providerMode, setProviderMode] = useState('master'); // 'master' | 'daily'
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -67,6 +109,40 @@ export default function App() {
   const [masterVerified, setMasterVerified] = useState(false);
   const [roleReason, setRoleReason] = useState('');
   const [toast, setToast] = useState('');
+  const [selectedMasterCategory, setSelectedMasterCategory] = useState(
+    () => userProfile?.category || ''
+  );
+  const [selectedDailyCategory, setSelectedDailyCategory] = useState(
+    () => userProfile?.dailyCategory || ''
+  );
+  const [profileDraft, setProfileDraft] = useState({
+    fullName: userProfile?.fullName || tgUser?.first_name || '',
+    phone: userProfile?.phone || '',
+    masterSkill: userProfile?.masterSkill || '',
+  });
+  const [favorites, setFavorites] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ustagoo_favorites') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [savedAddresses, setSavedAddresses] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ustagoo_addresses') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [newAddress, setNewAddress] = useState('');
+  const [notificationSettings, setNotificationSettings] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ustagoo_notifications') || '{}');
+    } catch {
+      return {};
+    }
+  });
+  const [reviewDraft, setReviewDraft] = useState({});
 
   useEffect(() => {
     const timer = setTimeout(() => setShowSplash(false), 1500);
@@ -84,9 +160,120 @@ export default function App() {
     }
   }, []);
 
+  useEffect(() => {
+    localStorage.setItem('ustagoo_lang', lang);
+  }, [lang]);
+
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(''), 3200);
+  };
+  const t = (uz, ru) => (lang === 'ru' ? ru : uz);
+
+  const saveProfileDetails = () => {
+    if (!profileDraft.fullName.trim() || profileDraft.phone.replace(/\D/g, '').length < 9) {
+      showToast('Ism va to‘liq telefon raqamini kiriting.');
+      return;
+    }
+    const updatedProfile = {
+      ...(userProfile || {}),
+      fullName: profileDraft.fullName.trim(),
+      phone: profileDraft.phone.trim(),
+      masterSkill: profileDraft.masterSkill.trim(),
+      workMode: masterWorkMode,
+      dailyCategory: selectedDailyCategory,
+    };
+    setUserProfile(updatedProfile);
+    localStorage.setItem(
+      'ustagoo_session',
+      JSON.stringify({ role, profile: updatedProfile })
+    );
+    if (role === 'master') {
+      setMasters((prev) => {
+        const next = prev.map((master) =>
+          master.id === `m-${tgUser?.id || ''}`
+            ? {
+                ...master,
+                fullName: updatedProfile.fullName,
+                masterSkill: updatedProfile.masterSkill,
+              }
+            : master
+        );
+        localStorage.setItem(
+          'ustagoo_masters',
+          'ustagoo_daily_workers',
+          JSON.stringify(next.filter((master) => master.id.startsWith('m-')))
+        );
+        return next;
+      });
+    }
+    showToast('Profil ma’lumotlari saqlandi.');
+  };
+
+  const uploadProfilePhoto = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const updatedProfile = {
+        ...(userProfile || {}),
+        photoUrl: String(reader.result || ''),
+      };
+      setUserProfile(updatedProfile);
+      localStorage.setItem(
+        'ustagoo_session',
+        JSON.stringify({ role, profile: updatedProfile })
+      );
+      showToast('Profil rasmi yangilandi.');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const toggleFavorite = (masterId) => {
+    setFavorites((prev) => {
+      const next = prev.includes(masterId)
+        ? prev.filter((id) => id !== masterId)
+        : [...prev, masterId];
+      localStorage.setItem('ustagoo_favorites', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const saveAddress = () => {
+    if (!newAddress.trim()) return;
+    setSavedAddresses((prev) => {
+      const next = [...prev, newAddress.trim()];
+      localStorage.setItem('ustagoo_addresses', JSON.stringify(next));
+      return next;
+    });
+    setNewAddress('');
+    showToast('Manzil saqlandi.');
+  };
+
+  const updateNotificationSetting = (key) => {
+    setNotificationSettings((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      localStorage.setItem('ustagoo_notifications', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const deleteAccount = () => {
+    if (!window.confirm('Hisobni butunlay o‘chirmoqchimisiz? Barcha mahalliy ma’lumotlar o‘chiriladi.')) {
+      return;
+    }
+    [
+      'ustagoo_session',
+      'ustagoo_masters',
+      'ustagoo_favorites',
+      'ustagoo_addresses',
+      'ustagoo_notifications',
+    ].forEach((key) => localStorage.removeItem(key));
+    setRole(null);
+    setUserProfile(null);
+    setMasters(sortMasters(MASTERS));
+    setDailyWorkers([...DAILY_WORKERS]);
+    setOrders([]);
   };
 
   if (showSplash) {
@@ -130,6 +317,7 @@ export default function App() {
     return (
       <RoleSelectScreen
         tgUser={tgUser}
+        lang={lang}
         onSelectRole={(selectedRole, info) => {
           setRole(selectedRole);
           setUserProfile(info || null);
@@ -142,6 +330,81 @@ export default function App() {
             setCardOwner(info.cardOwner || '');
             setSavedCardLast4(info.cardLast4 || '');
             setMasterVerified(true);
+
+            const registeredMaster = {
+              id: `m-${tgUser?.id || Date.now()}`,
+              fullName: info.fullName,
+              category: info.category,
+              categoryName: info.categoryName,
+              experienceYears: info.experienceYears || 0,
+              m2Price: info.m2Price || 0,
+              rating: 10,
+              reviewCount: 0,
+              completedOrders: 0,
+              verified: true,
+              isNew: true,
+              queueDays: 0,
+              isWorking: true,
+              cardLast4: info.cardLast4,
+              photoUrl: info.photoUrl,
+              createdAt: Date.now(),
+              masterSkill: info.masterSkill || '',
+              quickReplies: [
+                'Assalomu alaykum! Buyurtmangizni qabul qildim.',
+              ],
+            };
+
+            if (info.workMode !== 'kunlik') {
+              setMasters((prev) => {
+                const masterProfile = {
+                  ...registeredMaster,
+                  category: info.workMode === 'ikkalasi' ? info.category : info.category,
+                  categoryName: info.workMode === 'ikkalasi'
+                    ? (MASTER_CATEGORIES.find((item) => item.id === info.category)?.name || '')
+                    : info.categoryName,
+                };
+                const withoutSelf = prev.filter(
+                  (master) => master.id !== masterProfile.id
+                );
+                const next = sortMasters([...withoutSelf, masterProfile]);
+                const customMasters = next.filter((master) =>
+                  master.id.startsWith('m-')
+                );
+                localStorage.setItem('ustagoo_masters', JSON.stringify(customMasters));
+                return next;
+              });
+            }
+
+            if (info.workMode !== 'usta') {
+              const dailyCategory = DAILY_CATEGORIES.find(
+                (item) => item.id === info.dailyCategory
+              );
+              const registeredDailyWorker = {
+                id: `w-${tgUser?.id || Date.now()}`,
+                fullName: info.fullName,
+                category: info.dailyCategory,
+                categoryName: dailyCategory?.name || info.dailyCategoryName,
+                dailyPrice: dailyCategory?.defaultPrice || 0,
+                rating: 10,
+                completedOrders: 0,
+                verified: true,
+                isNew: true,
+                photoUrl: info.photoUrl,
+                masterSkill: info.masterSkill || '',
+                createdAt: Date.now(),
+              };
+              setDailyWorkers((prev) => {
+                const next = [
+                  ...prev.filter((worker) => worker.id !== registeredDailyWorker.id),
+                  registeredDailyWorker,
+                ];
+                localStorage.setItem(
+                  'ustagoo_daily_workers',
+                  JSON.stringify(next.filter((worker) => worker.id.startsWith('w-')))
+                );
+                return next;
+              });
+            }
           }
         }}
       />
@@ -152,13 +415,13 @@ export default function App() {
 
   const filteredMasters =
     selectedCategory === 'all'
-      ? MASTERS
-      : MASTERS.filter((m) => m.category === selectedCategory);
+      ? sortMasters(masters)
+      : sortMasters(masters.filter((m) => m.category === selectedCategory));
 
   const filteredDaily =
     selectedCategory === 'all'
-      ? DAILY_WORKERS
-      : DAILY_WORKERS.filter((w) => w.category === selectedCategory);
+      ? dailyWorkers
+      : dailyWorkers.filter((w) => w.category === selectedCategory);
 
   const handleConfirmOrder = (newOrder) => {
     setOrders((prev) => [newOrder, ...prev]);
@@ -173,6 +436,33 @@ export default function App() {
         o.id === orderId ? { ...o, status: 'completed', rating: ratingValue } : o
       )
     );
+    const targetOrder = orders.find((order) => order.id === orderId);
+    if (targetOrder?.mode === 'master') {
+      setMasters((prev) => {
+        const next = sortMasters(
+          prev.map((master) => {
+            if (master.id !== targetOrder.providerId) return master;
+            const oldReviewCount = master.reviewCount || 0;
+            const newReviewCount = oldReviewCount + 1;
+            const newRating =
+              (Number(master.rating || 0) * oldReviewCount + Number(ratingValue)) /
+              newReviewCount;
+            return {
+              ...master,
+              completedOrders: (master.completedOrders || 0) + 1,
+              reviewCount: newReviewCount,
+              rating: Math.round(newRating * 10) / 10,
+              isNew: false,
+            };
+          })
+        );
+        const customMasters = next.filter((master) =>
+          master.id.startsWith('m-')
+        );
+        localStorage.setItem('ustagoo_masters', JSON.stringify(customMasters));
+        return next;
+      });
+    }
     showToast('Ish yakunlandi, qolgan 60% to‘landi va baho saqlandi.');
   };
 
@@ -199,9 +489,18 @@ export default function App() {
       showToast('Rolni o‘zgartirish sababini kiriting.');
       return;
     }
-    setRole((prev) => (prev === 'client' ? 'master' : 'client'));
+    const nextRole = role === 'client' ? 'master' : 'client';
+    setRole(nextRole);
+    localStorage.setItem(
+      'ustagoo_session',
+      JSON.stringify({ role: nextRole, profile: userProfile })
+    );
     setRoleReason('');
-    showToast('Rol muvaffaqiyatli o‘zgartirildi.');
+    showToast(
+      nextRole === 'master'
+        ? 'Usta roliga o‘tildi. Profilingizda yo‘nalishni tanlab usta sifatida qo‘shing.'
+        : 'Rol muvaffaqiyatli o‘zgartirildi.'
+    );
   };
 
   return (
@@ -256,7 +555,7 @@ export default function App() {
                   ...(providerMode === 'master' ? styles.segActive : {}),
                 }}
               >
-                Ustalar
+                {t('Ustalar', 'Мастера')}
               </button>
               <button
                 type="button"
@@ -269,7 +568,7 @@ export default function App() {
                   ...(providerMode === 'daily' ? styles.segActive : {}),
                 }}
               >
-                Kunlik ishchilar
+                {t('Kunlik ishchilar', 'Ежедневные работники')}
               </button>
             </div>
 
@@ -282,7 +581,7 @@ export default function App() {
                   ...(selectedCategory === 'all' ? styles.chipActive : {}),
                 }}
               >
-                Barchasi
+                {t('Barchasi', 'Все')}
               </button>
               {(providerMode === 'master' ? MASTER_CATEGORIES : DAILY_CATEGORIES).map(
                 (cat) => (
@@ -308,6 +607,15 @@ export default function App() {
                       <div style={styles.cardTop}>
                         <div>
                           <div style={styles.nameRow}>
+                            {m.photoUrl ? (
+                              <img
+                                src={m.photoUrl}
+                                alt={m.fullName}
+                                style={{ width: 38, height: 38, borderRadius: '50%', objectFit: 'cover' }}
+                              />
+                            ) : (
+                              <div style={styles.masterAvatar}>{m.fullName?.charAt(0) || 'U'}</div>
+                            )}
                             <strong>{m.fullName}</strong>
                             {m.verified && (
                               <span style={styles.verifiedBadge}>
@@ -320,10 +628,31 @@ export default function App() {
                             {m.categoryName} · {m.experienceYears} yil tajriba ·{' '}
                             {m.completedOrders} ta buyurtma
                           </p>
+                          {m.masterSkill && (
+                            <p style={{ ...styles.muted, marginTop: 4 }}>
+                              Ustaligi: {m.masterSkill}
+                            </p>
+                          )}
                         </div>
                         <div style={styles.ratingBox}>
                           <Star size={14} fill="#f59e0b" color="#f59e0b" />
                           <span>{m.rating}/10</span>
+                          {role === 'client' && (
+                            <button
+                              type="button"
+                              onClick={() => toggleFavorite(m.id)}
+                              style={{
+                                ...styles.favoriteBtn,
+                                color: favorites.includes(m.id) ? '#dc2626' : '#94a3b8',
+                              }}
+                              title="Sevimlilar"
+                            >
+                              <Heart
+                                size={17}
+                                fill={favorites.includes(m.id) ? '#dc2626' : 'none'}
+                              />
+                            </button>
+                          )}
                         </div>
                       </div>
 
@@ -337,7 +666,7 @@ export default function App() {
                           onClick={() => setOrderTarget(m)}
                           style={styles.primaryBtn}
                         >
-                          Buyurtma berish
+                          {t('Buyurtma berish', 'Сделать заказ')}
                         </button>
                       </div>
                     </div>
@@ -371,7 +700,7 @@ export default function App() {
                           onClick={() => setOrderTarget(w)}
                           style={styles.primaryBtn}
                         >
-                          Ishchi chaqirish
+                          {t('Ishchi chaqirish', 'Вызвать работника')}
                         </button>
                       </div>
                     </div>
@@ -508,12 +837,75 @@ export default function App() {
         {activeTab === 'profile' && (
           <section style={styles.list}>
             <div style={styles.card}>
-              <h2 style={styles.sectionTitle}>
-                {tgUser?.first_name || 'Foydalanuvchi'} ({role === 'client' ? 'Mijoz' : 'Usta'})
-              </h2>
-              <p style={styles.muted}>
-                Telegram ID: {tgUser?.id || 'Brauzer ko‘rinishi'}
-              </p>
+              <div style={styles.profileHeader}>
+                <label style={styles.profilePhotoLabel}>
+                  {userProfile?.photoUrl ? (
+                    <img
+                      src={userProfile.photoUrl}
+                      alt="Profil"
+                      style={styles.profilePhoto}
+                    />
+                  ) : (
+                    <div style={styles.profilePhotoFallback}>
+                      {(profileDraft.fullName || 'F').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={uploadProfilePhoto}
+                    style={{ display: 'none' }}
+                  />
+                  <span style={styles.photoEditBadge}>Rasmni o‘zgartirish</span>
+                </label>
+                <div>
+                  <h2 style={styles.sectionTitle}>
+                    {profileDraft.fullName || t('Foydalanuvchi', 'Пользователь')} (
+                    {role === 'client' ? t('Mijoz', 'Клиент') : t('Usta', 'Мастер')}
+                    )
+                  </h2>
+                  <p style={styles.muted}>
+                    Telegram ID: {tgUser?.id || 'Brauzer ko‘rinishi'}
+                  </p>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+                <input
+                  type="text"
+                  placeholder={t('Ism-familiya', 'Имя и фамилия')}
+                  value={profileDraft.fullName}
+                  onChange={(e) =>
+                    setProfileDraft((prev) => ({ ...prev, fullName: e.target.value }))
+                  }
+                  style={styles.input}
+                />
+                <input
+                  type="tel"
+                  placeholder="+998 90 123 45 67"
+                  value={profileDraft.phone}
+                  onChange={(e) =>
+                    setProfileDraft((prev) => ({ ...prev, phone: e.target.value }))
+                  }
+                  style={styles.input}
+                />
+                {role === 'master' && (
+                  <textarea
+                    placeholder={t('Qanday ustalik bilan ishlaysiz?', 'Какими навыками вы владеете?')}
+                    value={profileDraft.masterSkill}
+                    onChange={(e) =>
+                      setProfileDraft((prev) => ({
+                        ...prev,
+                        masterSkill: e.target.value,
+                      }))
+                    }
+                    style={{ ...styles.input, minHeight: 72, resize: 'vertical' }}
+                  />
+                )}
+                <button type="button" onClick={saveProfileDetails} style={styles.primaryBtn}>
+                  {t('Ism va telefonni saqlash', 'Сохранить имя и телефон')}
+                </button>
+              </div>
 
               {role === 'master' && (
                 <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -534,32 +926,275 @@ export default function App() {
               )}
             </div>
 
+            {role === 'client' && (
+              <div style={styles.card}>
+                <h3 style={styles.profileSectionTitle}>
+                  <MapPin size={16} /> {t('Saqlangan manzillar', 'Сохранённые адреса')}
+                </h3>
+                {savedAddresses.length === 0 ? (
+                  <p style={styles.muted}>{t('Saqlangan manzil yo‘q.', 'Сохранённых адресов нет.')}</p>
+                ) : (
+                  savedAddresses.map((address, index) => (
+                    <div key={`${address}-${index}`} style={styles.settingRow}>
+                      <span>{address}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSavedAddresses((prev) => {
+                            const next = prev.filter((_, itemIndex) => itemIndex !== index);
+                            localStorage.setItem('ustagoo_addresses', JSON.stringify(next));
+                            return next;
+                          })
+                        }
+                        style={styles.iconDangerBtn}
+                        title="Manzilni o‘chirish"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  ))
+                )}
+                <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                  <input
+                    type="text"
+                    placeholder={t('Shahar, tuman, ko‘cha, uy', 'Город, район, улица, дом')}
+                    value={newAddress}
+                    onChange={(e) => setNewAddress(e.target.value)}
+                    style={{ ...styles.input, flex: 1 }}
+                  />
+                  <button type="button" onClick={saveAddress} style={styles.primaryBtn}>
+                    {t('Qo‘shish', 'Добавить')}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {role === 'client' && (
+              <div style={styles.card}>
+                <h3 style={styles.profileSectionTitle}>
+                  <Heart size={16} /> {t('Sevimli ustalar', 'Избранные мастера')}
+                </h3>
+                {favorites.length === 0 ? (
+                  <p style={styles.muted}>{t('Sevimli ustalar hali yo‘q.', 'Избранных мастеров пока нет.')}</p>
+                ) : (
+                  favorites.map((masterId) => {
+                    const master = masters.find((item) => item.id === masterId);
+                    return master ? (
+                      <div key={masterId} style={styles.settingRow}>
+                        <span>
+                          <strong>{master.fullName}</strong> · {master.categoryName}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => toggleFavorite(masterId)}
+                          style={styles.iconDangerBtn}
+                          title="Sevimlidan o‘chirish"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    ) : null;
+                  })
+                )}
+              </div>
+            )}
+
+            <div style={styles.card}>
+              <h3 style={styles.profileSectionTitle}>
+                {t('Buyurtma statistikasi', 'Статистика заказов')}
+              </h3>
+              <div style={styles.statsGrid}>
+                <div style={styles.statBox}>
+                  <strong>{orders.length}</strong>
+                  <span>{t('Jami', 'Всего')}</span>
+                </div>
+                <div style={styles.statBox}>
+                  <strong>{orders.filter((order) => order.status === 'completed').length}</strong>
+                  <span>{t('Yakunlangan', 'Завершено')}</span>
+                </div>
+                <div style={styles.statBox}>
+                  <strong>{orders.filter((order) => order.status === 'active').length}</strong>
+                  <span>{t('Aktiv', 'Активные')}</span>
+                </div>
+              </div>
+            </div>
+
+            <div style={styles.card}>
+              <h3 style={styles.profileSectionTitle}>
+                <Star size={16} /> {t('Baholar va sharhlar', 'Оценки и отзывы')}
+              </h3>
+              {orders.filter((order) => order.status === 'completed').length === 0 ? (
+                <p style={styles.muted}>Yakunlangan buyurtmalar bo‘yicha baho va sharh yo‘q.</p>
+              ) : (
+                orders
+                  .filter((order) => order.status === 'completed')
+                  .map((order) => (
+                    <div key={order.id} style={styles.reviewBox}>
+                      <strong>{order.providerName}</strong>
+                      <div style={{ color: '#d97706', fontSize: 13, marginTop: 4 }}>
+                        Baho: {order.rating || 10}/10
+                      </div>
+                      {order.review ? (
+                        <p style={{ ...styles.muted, marginTop: 4 }}>“{order.review}”</p>
+                      ) : (
+                        <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+                          <input
+                            type="text"
+                            placeholder="Sharh yozing..."
+                            value={reviewDraft[order.id] || ''}
+                            onChange={(e) =>
+                              setReviewDraft((prev) => ({
+                                ...prev,
+                                [order.id]: e.target.value,
+                              }))
+                            }
+                            style={{ ...styles.input, flex: 1 }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!reviewDraft[order.id]?.trim()) return;
+                              setOrders((prev) =>
+                                prev.map((item) =>
+                                  item.id === order.id
+                                    ? { ...item, review: reviewDraft[order.id].trim() }
+                                    : item
+                                )
+                              );
+                              showToast('Sharh saqlandi.');
+                            }}
+                            style={styles.primaryBtn}
+                          >
+                            Saqlash
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))
+              )}
+            </div>
+
+            <div style={styles.card}>
+              <h3 style={styles.profileSectionTitle}>
+                <Bell size={16} /> {t('Bildirishnomalar', 'Уведомления')}
+              </h3>
+              {[
+                ['orderStatus', t('Buyurtma holati', 'Статус заказа')],
+                ['newMessages', t('Yangi xabarlar', 'Новые сообщения')],
+                ['payments', t('To‘lov va chek', 'Оплата и чек')],
+                ['offers', t('Takliflar va aksiya', 'Предложения и акции')],
+              ].map(([key, label]) => (
+                <label key={key} style={styles.settingRow}>
+                  <span>{label}</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(notificationSettings[key])}
+                    onChange={() => updateNotificationSetting(key)}
+                  />
+                </label>
+              ))}
+            </div>
+
+            <div style={{ ...styles.card, borderColor: '#fecaca' }}>
+              <h3 style={{ ...styles.profileSectionTitle, color: '#b91c1c' }}>
+                <Trash2 size={16} /> {t('Hisobni o‘chirish', 'Удалить аккаунт')}
+              </h3>
+              <p style={styles.muted}>
+                {t(
+                  'Hisob va mahalliy ma’lumotlar doimiy o‘chiriladi.',
+                  'Аккаунт и локальные данные будут удалены навсегда.'
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={deleteAccount}
+                style={{ ...styles.dangerBtn, width: '100%', marginTop: 8 }}
+              >
+                {t('Hisobni to‘liq o‘chirish', 'Полностью удалить аккаунт')}
+              </button>
+            </div>
+
             {role === 'master' && (
               <div style={styles.card}>
                 <h3 style={{ fontSize: 15, marginBottom: 8 }}>
-                  Shaxsni tasdiqlash va karta bog‘lash
+                  {t('Shaxsni tasdiqlash va karta bog‘lash', 'Подтверждение личности и привязка карты')}
                 </h3>
                 <p style={styles.muted}>
-                  Pasport (masalan: AE123456) va o‘z nomingizdagi kartani kiriting. Karta raqami saqlanmaydi, faqat oxirgi 4 raqam ko‘rsatiladi.
+                  {t(
+                    'Pasport (masalan: AE123456) va o‘z nomingizdagi kartani kiriting. Karta raqami saqlanmaydi, faqat oxirgi 4 raqam ko‘rsatiladi.',
+                    'Введите паспорт (например: AE123456) и карту на своё имя. Полный номер карты не сохраняется, сохраняются только последние 4 цифры.'
+                  )}
                 </p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+                  <select
+                    value={masterWorkMode}
+                    onChange={(e) => setMasterWorkMode(e.target.value)}
+                    style={styles.input}
+                  >
+                    <option value="usta">{t('Usta ishi', 'Работа мастера')}</option>
+                    <option value="kunlik">{t('Kunlik ishchi', 'Ежедневный работник')}</option>
+                    <option value="ikkalasi">{t('Ikkalasi', 'Оба вида')}</option>
+                  </select>
+                  {masterWorkMode !== 'usta' && (
+                    <select
+                      value={selectedDailyCategory}
+                      onChange={(e) => setSelectedDailyCategory(e.target.value)}
+                      style={styles.input}
+                    >
+                      <option value="">
+                        {t('Kunlik ishni tanlang', 'Выберите ежедневную работу')}
+                      </option>
+                      {DAILY_CATEGORIES.map((category) => (
+                        <option key={category.id} value={category.id}>
+                          {category.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {masterWorkMode !== 'kunlik' && (
+                  <select
+                    value={selectedMasterCategory}
+                    onChange={(e) => setSelectedMasterCategory(e.target.value)}
+                    style={styles.input}
+                  >
+                    <option value="">
+                      {t('Ish yo‘nalishini tanlang', 'Выберите направление работы')}
+                    </option>
+                    {MASTER_CATEGORIES.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                  )}
+                  <textarea
+                    placeholder={t('Qanday ustalik bilan ishlaysiz?', 'Какими навыками вы владеете?')}
+                    value={profileDraft.masterSkill}
+                    onChange={(e) =>
+                      setProfileDraft((prev) => ({
+                        ...prev,
+                        masterSkill: e.target.value,
+                      }))
+                    }
+                    style={{ ...styles.input, minHeight: 72, resize: 'vertical' }}
+                  />
                   <input
                     type="text"
-                    placeholder="Pasport seriya va raqami (AE123456)"
+                    placeholder={t('Pasport seriya va raqami (AE123456)', 'Серия и номер паспорта (AE123456)')}
                     value={passportId}
                     onChange={(e) => setPassportId(e.target.value.toUpperCase())}
                     style={styles.input}
                   />
                   <input
                     type="text"
-                    placeholder="Karta egasi F.I.Sh."
+                    placeholder={t('Karta egasi F.I.Sh.', 'Ф.И.О. владельца карты')}
                     value={cardOwner}
                     onChange={(e) => setCardOwner(e.target.value)}
                     style={styles.input}
                   />
                   <input
                     type="text"
-                    placeholder="Karta raqami (16 ta raqam)"
+                    placeholder={t('Karta raqami (16 ta raqam)', 'Номер карты (16 цифр)')}
                     maxLength={19}
                     value={cardNumber}
                     onChange={(e) => setCardNumber(e.target.value.replace(/\D/g, '').slice(0, 16))}
@@ -568,6 +1203,18 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => {
+                      if (masterWorkMode !== 'kunlik' && !selectedMasterCategory) {
+                        showToast('Ish yo‘nalishini tanlang.');
+                        return;
+                      }
+                      if (masterWorkMode !== 'usta' && !selectedDailyCategory) {
+                        showToast('Kunlik ish yo‘nalishini tanlang.');
+                        return;
+                      }
+                      if (!profileDraft.masterSkill.trim()) {
+                        showToast('Qanday ustalik bilan ishlashingizni yozing.');
+                        return;
+                      }
                       if (!/^[A-Z]{2}\d{6,7}$/.test(passportId.trim())) {
                         showToast('Pasport formati noto‘g‘ri (masalan: AE123456).');
                         return;
@@ -578,6 +1225,100 @@ export default function App() {
                       }
                       setSavedCardLast4(cardNumber.slice(-4));
                       setMasterVerified(true);
+                      const category = MASTER_CATEGORIES.find(
+                        (item) => item.id === selectedMasterCategory
+                      );
+                      const registeredMaster = {
+                        id: `m-${tgUser?.id || Date.now()}`,
+                        fullName: userProfile?.fullName || tgUser?.first_name || 'Usta',
+                        category: selectedMasterCategory,
+                        categoryName: category?.name || '',
+                        experienceYears: 0,
+                        m2Price: category?.defaultPrice || 0,
+                        rating: 10,
+                        reviewCount: 0,
+                        completedOrders: 0,
+                        verified: true,
+                        isNew: true,
+                        queueDays: 0,
+                        isWorking: true,
+                        cardLast4: cardNumber.slice(-4),
+                        photoUrl: userProfile?.photoUrl || '',
+                        createdAt: Date.now(),
+                        masterSkill: profileDraft.masterSkill || '',
+                        quickReplies: [
+                          'Assalomu alaykum! Buyurtmangizni qabul qildim.',
+                        ],
+                      };
+                      if (masterWorkMode !== 'kunlik') {
+                        setMasters((prev) => {
+                          const next = sortMasters([
+                            ...prev.filter(
+                              (master) => master.id !== registeredMaster.id
+                            ),
+                            registeredMaster,
+                          ]);
+                          localStorage.setItem(
+                            'ustagoo_masters',
+                            JSON.stringify(
+                              next.filter((master) => master.id.startsWith('m-'))
+                            )
+                          );
+                          return next;
+                        });
+                      } else {
+                        setMasters((prev) =>
+                          prev.filter((master) => master.id !== registeredMaster.id)
+                        );
+                      }
+                      if (masterWorkMode !== 'usta') {
+                        const dailyCategory = DAILY_CATEGORIES.find(
+                          (item) => item.id === selectedDailyCategory
+                        );
+                        const registeredDailyWorker = {
+                          id: `w-${tgUser?.id || Date.now()}`,
+                          fullName: userProfile?.fullName || tgUser?.first_name || 'Ishchi',
+                          category: selectedDailyCategory,
+                          categoryName: dailyCategory?.name || '',
+                          dailyPrice: dailyCategory?.defaultPrice || 0,
+                          rating: 10,
+                          completedOrders: 0,
+                          verified: true,
+                          isNew: true,
+                          photoUrl: userProfile?.photoUrl || '',
+                          masterSkill: profileDraft.masterSkill || '',
+                          createdAt: Date.now(),
+                        };
+                        setDailyWorkers((prev) => {
+                          const next = [
+                            ...prev.filter((worker) => worker.id !== registeredDailyWorker.id),
+                            registeredDailyWorker,
+                          ];
+                          localStorage.setItem(
+                            'ustagoo_daily_workers',
+                            JSON.stringify(next.filter((worker) => worker.id.startsWith('w-')))
+                          );
+                          return next;
+                        });
+                      } else {
+                        setDailyWorkers((prev) =>
+                          prev.filter((worker) => worker.id !== `w-${tgUser?.id || ''}`)
+                        );
+                      }
+                      const updatedProfile = {
+                        ...(userProfile || {}),
+                        category: selectedMasterCategory,
+                        categoryName: category?.name || '',
+                        cardLast4: cardNumber.slice(-4),
+                        masterSkill: profileDraft.masterSkill.trim(),
+                        workMode: masterWorkMode,
+                        dailyCategory: selectedDailyCategory,
+                      };
+                      setUserProfile(updatedProfile);
+                      localStorage.setItem(
+                        'ustagoo_session',
+                        JSON.stringify({ role: 'master', profile: updatedProfile })
+                      );
                       setCardNumber('');
                       showToast(`Tasdiqlandi! Karta (**** ${cardNumber.slice(-4)}) bog‘landi.`);
                     }}
@@ -653,13 +1394,21 @@ export default function App() {
             </div>
 
             <div style={styles.card}>
-              <h3 style={{ fontSize: 15, marginBottom: 8 }}>Rolni o‘zgartirish</h3>
+              <h3 style={{ fontSize: 15, marginBottom: 8 }}>
+                {t('Rolni o‘zgartirish', 'Сменить роль')}
+              </h3>
               <p style={styles.muted}>
-                Aktiv buyurtma bo‘lsa rol o‘zgartirilmaydi. Sababni kiriting:
+                {t(
+                  'Aktiv buyurtma bo‘lsa rol o‘zgartirilmaydi. Sababni kiriting:',
+                  'Если есть активный заказ, роль изменить нельзя. Укажите причину:'
+                )}
               </p>
               <input
                 type="text"
-                placeholder="Sabab (masalan: Usta sifatida ishlamoqchiman)"
+                placeholder={t(
+                  'Sabab (masalan: Usta sifatida ishlamoqchiman)',
+                  'Причина (например: хочу работать мастером)'
+                )}
                 value={roleReason}
                 onChange={(e) => setRoleReason(e.target.value)}
                 style={{ ...styles.input, marginTop: 8, width: '100%' }}
@@ -669,7 +1418,9 @@ export default function App() {
                 onClick={handleSwitchRole}
                 style={{ ...styles.primaryBtn, marginTop: 10, width: '100%' }}
               >
-                {role === 'client' ? 'Usta roliga o‘tish' : 'Mijoz roliga o‘tish'}
+                {role === 'client'
+                  ? t('Usta roliga o‘tish', 'Перейти в роль мастера')
+                  : t('Mijoz roliga o‘tish', 'Перейти в роль клиента')}
               </button>
             </div>
           </section>
@@ -692,7 +1443,15 @@ export default function App() {
             >
               <Icon size={20} />
               <span style={{ fontSize: 11, fontWeight: active ? 700 : 500 }}>
-                {tab.label}
+                {lang === 'ru'
+                  ? {
+                      masters: 'Мастера',
+                      works: 'Работы',
+                      orders: 'Заказы',
+                      rules: 'Правила',
+                      profile: 'Профиль',
+                    }[tab.id]
+                  : tab.label}
               </span>
             </button>
           );
@@ -826,6 +1585,97 @@ const styles = {
   },
   cardTop: { display: 'flex', justifyContent: 'space-between', gap: 8 },
   nameRow: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  masterAvatar: {
+    width: 38,
+    height: 38,
+    borderRadius: '50%',
+    background: '#2563eb',
+    color: '#fff',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontWeight: 800,
+  },
+  favoriteBtn: {
+    border: 'none',
+    background: 'transparent',
+    padding: 2,
+    display: 'inline-flex',
+    cursor: 'pointer',
+  },
+  profileHeader: { display: 'flex', alignItems: 'center', gap: 12 },
+  profilePhotoLabel: { position: 'relative', cursor: 'pointer', flexShrink: 0 },
+  profilePhoto: {
+    width: 72,
+    height: 72,
+    borderRadius: '50%',
+    objectFit: 'cover',
+  },
+  profilePhotoFallback: {
+    width: 72,
+    height: 72,
+    borderRadius: '50%',
+    background: '#2563eb',
+    color: '#fff',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontSize: 28,
+    fontWeight: 800,
+  },
+  photoEditBadge: {
+    position: 'absolute',
+    bottom: -5,
+    left: '50%',
+    transform: 'translateX(-50%)',
+    whiteSpace: 'nowrap',
+    fontSize: 9,
+    fontWeight: 700,
+    color: '#fff',
+    background: '#163254',
+    padding: '3px 6px',
+    borderRadius: 999,
+  },
+  profileSectionTitle: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
+    fontSize: 15,
+    marginBottom: 8,
+  },
+  settingRow: {
+    minHeight: 36,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    borderBottom: '1px solid #f3f4f6',
+    fontSize: 13,
+  },
+  iconDangerBtn: {
+    border: 'none',
+    background: '#fee2e2',
+    color: '#dc2626',
+    borderRadius: 8,
+    padding: 6,
+    cursor: 'pointer',
+  },
+  statsGrid: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 },
+  statBox: {
+    background: '#f8fafc',
+    border: '1px solid #e2e8f0',
+    borderRadius: 10,
+    padding: 10,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 2,
+  },
+  reviewBox: {
+    borderTop: '1px solid #f3f4f6',
+    paddingTop: 8,
+    marginTop: 8,
+  },
   verifiedBadge: {
     display: 'inline-flex',
     alignItems: 'center',
