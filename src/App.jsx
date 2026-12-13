@@ -302,7 +302,7 @@ export default function App() {
   });
 
   useEffect(() => {
-    const timer = setTimeout(() => setShowSplash(false), 1500);
+    const timer = setTimeout(() => setShowSplash(false), 1800);
     return () => clearTimeout(timer);
   }, []);
 
@@ -577,47 +577,18 @@ export default function App() {
 
   if (showSplash) {
     return (
-      <div
-        style={{
-          minHeight: '100vh',
-          background: '#163254',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 18,
-        }}
-      >
-        <div
-          className="splash-logo"
-          style={{
-            width: 112,
-            height: 112,
-            borderRadius: '50%',
-            background: '#f58a1f',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <svg width="58" height="58" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-          </svg>
-        </div>
-        <div className="splash-text" aria-label="UstaGoo">
-          {'UstaGoo'.split('').map((letter, index) => (
-            <span
-              key={index}
-              className="splash-letter"
-              style={{
-                color: index < 4 ? '#ffffff' : '#f58a1f',
-                '--letter-index': index,
-              }}
-              aria-hidden="true"
-            >
-              {letter}
-            </span>
-          ))}
+      <div className="splash-screen">
+        <div className="splash-stage" aria-label="UstaGoo">
+          <div className="splash-glow" />
+          <div className="splash-orbit splash-orbit-one" />
+          <div className="splash-orbit splash-orbit-two" />
+          <span className="splash-spark splash-spark-one" />
+          <span className="splash-spark splash-spark-two" />
+          <img
+            src="./ustagoo-logo.png"
+            className="splash-brand-image"
+            alt="UstaGoo — ustalar sizning xizmatingizda"
+          />
         </div>
       </div>
     );
