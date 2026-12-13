@@ -1062,6 +1062,11 @@ export default function App() {
                 saveMasterWork={saveMasterWork}
               />
             )}
+            {role === 'client' && (
+              <div style={styles.emptyBox}>
+                Ish rasmlarini qo‘shish uchun Profil bo‘limidan Usta roliga o‘ting.
+              </div>
+            )}
             {masterWorks.length === 0 ? (
               <div style={styles.emptyBox}>Hali bajarilgan ishlar qo‘shilmagan.</div>
             ) : (
