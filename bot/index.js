@@ -20,7 +20,6 @@ const TOKEN = process.env.BOT_TOKEN;
 const SUPPORT_TOKEN = process.env.SUPPORT_BOT_TOKEN;
 const HISOBOT_TOKEN = process.env.HISOBOT_BOT_TOKEN;
 const WEB_APP_URL = process.env.WEB_APP_URL || 'https://borjonovbobur-ops.github.io/ustaGoo/';
-
 if (!TOKEN) {
   console.error('BOT_TOKEN .env faylida topilmadi!');
   process.exit(1);
@@ -122,7 +121,17 @@ async function handleSupportMessage(msg) {
 }
 
 async function startPolling(token, name, handler) {
+  const offsetName = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const offsetPath = path.resolve(process.cwd(), `.telegram-offset-${offsetName}.json`);
   let offset = 0;
+  try {
+    if (fs.existsSync(offsetPath)) {
+      const savedOffset = Number.parseInt(fs.readFileSync(offsetPath, 'utf8'), 10);
+      if (Number.isFinite(savedOffset)) offset = savedOffset;
+    }
+  } catch (err) {
+    console.error(`${name}: polling offsetni o'qib bo'lmadi:`, err.message);
+  }
   console.log(`${name} ishga tushdi (long polling)...`);
   while (true) {
     try {
@@ -130,6 +139,7 @@ async function startPolling(token, name, handler) {
       if (data.ok && Array.isArray(data.result)) {
         for (const update of data.result) {
           offset = update.update_id + 1;
+          fs.writeFileSync(offsetPath, String(offset), 'utf8');
           if (update.message) {
             await handler(update.message);
           }

@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "bot": "node bot/index.js"
+    "bot": "node bot/index.js",
+    "bot:setup": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-bot.ps1"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
