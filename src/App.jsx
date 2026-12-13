@@ -609,7 +609,7 @@ export default function App() {
           <span className="splash-spark splash-spark-one" />
           <span className="splash-spark splash-spark-two" />
           <img
-            src="./ustagoo-logo.png"
+            src="./ustagoo-logo.png?v=2"
             className="splash-brand-image"
             alt="UstaGoo — ustalar sizning xizmatingizda"
           />
