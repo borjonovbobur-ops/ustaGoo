@@ -83,10 +83,10 @@ function CountUp({ value }) {
   return <strong>{display}</strong>;
 }
 
-function RatingStars({ value = 0, size = 11 }) {
+function RatingStars({ value = 0, size = 11, onRate }) {
   const score = Math.max(0, Math.min(10, Math.round(Number(value) || 0)));
-  return (
-    <span style={styles.ratingStars} aria-label={`${Number(value || 0).toFixed(1)} / 10`}>
+  const stars = (
+    <>
       {Array.from({ length: 10 }, (_, index) => (
         <Star
           key={index}
@@ -95,6 +95,23 @@ function RatingStars({ value = 0, size = 11 }) {
           color={index < score ? '#f59e0b' : '#cbd5e1'}
         />
       ))}
+    </>
+  );
+  if (onRate) {
+    return (
+      <button
+        type="button"
+        onClick={onRate}
+        style={styles.ratingStarsButton}
+        aria-label="Ustaga baho berish va izoh yozish"
+      >
+        {stars}
+      </button>
+    );
+  }
+  return (
+    <span style={styles.ratingStars} aria-label={`${Number(value || 0).toFixed(1)} / 10`}>
+      {stars}
     </span>
   );
 }
@@ -746,6 +763,17 @@ export default function App() {
     setReviewTextDraft('');
   };
 
+  const startMasterReview = (master) => {
+    const activeOrder = orders.find(
+      (order) => order.providerId === master.id && order.status === 'active'
+    );
+    if (!activeOrder) {
+      showToast('Avval buyurtma bering. Ish tugagach yulduz bosib baho va izoh qoldiring.');
+      return;
+    }
+    handleCompleteOrder(activeOrder.id);
+  };
+
   const submitOrderReview = () => {
     const targetOrder = orders.find((order) => order.id === ratingOrderId);
     if (!targetOrder) return;
@@ -1334,7 +1362,7 @@ export default function App() {
                           onClick={() => handleCompleteOrder(ord.id)}
                           style={styles.successBtn}
                         >
-                          Ish tugadi (60% to‘lash)
+                          Ish tugadi · yulduz va izoh qoldirish
                         </button>
                         <button
                           type="button"
@@ -2086,6 +2114,7 @@ export default function App() {
               <RatingStars
                 value={selectedMaster.reviewCount ? selectedMaster.rating : 0}
                 size={15}
+                onRate={role === 'client' ? () => startMasterReview(selectedMaster) : undefined}
               />
               <strong>
                 {selectedMaster.reviewCount
@@ -2097,6 +2126,11 @@ export default function App() {
                 {selectedMaster.reviewCount || 0} ta mijoz bahosi
               </span>
             </div>
+            {role === 'client' && (
+              <p style={styles.muted}>
+                Buyurtmadan keyin yulduzlarni bosing, baho va izoh yozing.
+              </p>
+            )}
 
             <div style={styles.masterDetailCardNumber}>
               <CreditCard size={17} />
@@ -2528,6 +2562,16 @@ const styles = {
     height: 'fit-content',
   },
   ratingStars: { display: 'inline-flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap' },
+  ratingStarsButton: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 1,
+    whiteSpace: 'nowrap',
+    border: 'none',
+    background: 'transparent',
+    padding: 0,
+    cursor: 'pointer',
+  },
   masterRating: {
     display: 'flex',
     flexDirection: 'column',
