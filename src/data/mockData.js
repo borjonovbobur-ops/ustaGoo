@@ -26,7 +26,56 @@ export const DAILY_CATEGORIES = [
 
 export const MASTERS = [];
 export const DAILY_WORKERS = [];
-export const MASTER_WORKS = [];
+export const MASTER_WORKS = [
+  {
+    id: 'work-1',
+    categoryName: 'Santexnik',
+    area: 'Vanna xonasi',
+    title: 'Santexnika va quvurlarni yangilash',
+    masterName: 'Muhammad Yusuf',
+    rating: 10,
+    date: '24.05.2023',
+    review: 'Ish tez va sifatli bajarildi.',
+    before: 'https://images.unsplash.com/photo-1584622781564-1d987f7333c1?auto=format&fit=crop&w=800&q=80',
+    after: 'https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    id: 'work-2',
+    categoryName: 'Malyar',
+    area: 'Xona',
+    title: 'Devorlarni tayyorlash va bo‘yash',
+    masterName: 'Aziz Karimov',
+    rating: 9,
+    date: '18.06.2023',
+    review: 'Xona toza va bir xil rangga bo‘yaldi.',
+    before: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=800&q=80',
+    after: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    id: 'work-3',
+    categoryName: "Duradgor",
+    area: 'Oshxona',
+    title: 'Mebel eshiklarini yangilash',
+    masterName: 'Jasur Rahimov',
+    rating: 10,
+    date: '02.07.2023',
+    review: 'O‘lchamlar aniq, o‘rnatish sifatli.',
+    before: 'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=800&q=80',
+    after: 'https://images.unsplash.com/photo-1556912167-f556f1f39fdf?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    id: 'work-4',
+    categoryName: 'Elektrik',
+    area: 'Kvartira',
+    title: 'Simsiz va rozetkalarni o‘zgartirish',
+    masterName: 'Dilshod Aliyev',
+    rating: 9,
+    date: '11.07.2023',
+    review: 'Xavfsiz va tartibli montaj qilingan.',
+    before: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?auto=format&fit=crop&w=800&q=80',
+    after: 'https://images.unsplash.com/photo-1555967517-57f7dc7b55c0?auto=format&fit=crop&w=800&q=80',
+  },
+];
 
 export const RULES_SECTIONS = [
   {

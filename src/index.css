@@ -61,3 +61,95 @@ textarea {
 .splash-text {
   animation: uTextUp 0.6s ease-out 0.2s both;
 }
+
+@keyframes screenEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -220px 0;
+  }
+  100% {
+    background-position: 220px 0;
+  }
+}
+
+.screenSection {
+  animation: screenEnter 0.32s ease-out both;
+}
+
+.providerCard,
+.workCard,
+.guideStep,
+.ruleHeader {
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    border-color 0.22s ease,
+    background-color 0.22s ease;
+}
+
+.providerCard:hover,
+.workCard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.12);
+  border-color: #bfdbfe;
+}
+
+.providerCard:active,
+.workCard:active,
+.guideStep:active,
+.ruleHeader:active,
+button:active {
+  transform: scale(0.98);
+}
+
+.workCard {
+  position: relative;
+  overflow: hidden;
+}
+
+.workCard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 35%, rgba(255,255,255,.24) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.55s ease;
+  pointer-events: none;
+}
+
+.workCard:hover::after {
+  transform: translateX(120%);
+}
+
+.skeletonSegment,
+.skeletonCircle,
+.skeletonLine,
+.skeletonLineLong {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 220px 100%;
+  animation: shimmer 1.15s infinite linear;
+}
+
+.guideStep:hover,
+.ruleHeader:hover {
+  border-color: #93c5fd;
+  background: #f8fbff;
+}
+
+@media (hover: none) {
+  .providerCard:hover,
+  .workCard:hover {
+    transform: none;
+    box-shadow: none;
+  }
+}
