@@ -83,6 +83,22 @@ function CountUp({ value }) {
   return <strong>{display}</strong>;
 }
 
+function RatingStars({ value = 0, size = 11 }) {
+  const score = Math.max(0, Math.min(10, Math.round(Number(value) || 0)));
+  return (
+    <span style={styles.ratingStars} aria-label={`${Number(value || 0).toFixed(1)} / 10`}>
+      {Array.from({ length: 10 }, (_, index) => (
+        <Star
+          key={index}
+          size={size}
+          fill={index < score ? '#f59e0b' : 'none'}
+          color={index < score ? '#f59e0b' : '#cbd5e1'}
+        />
+      ))}
+    </span>
+  );
+}
+
 function compressImage(file) {
   return new Promise((resolve, reject) => {
     if (!file) {
@@ -203,6 +219,9 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [orderTarget, setOrderTarget] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [ratingOrderId, setRatingOrderId] = useState(null);
+  const [ratingDraft, setRatingDraft] = useState(0);
+  const [reviewTextDraft, setReviewTextDraft] = useState('');
   const [masterWorking, setMasterWorking] = useState(true);
   const [passportId, setPassportId] = useState('');
   const [cardNumber, setCardNumber] = useState('');
@@ -403,7 +422,7 @@ export default function App() {
       categoryName: userProfile?.categoryName || selectedMasterCategory || 'Usta ishi',
       masterName: userProfile?.fullName || profileDraft.fullName || 'Usta',
       masterId: `m-${tgUser?.id || ''}`,
-      rating: 10,
+      rating: 0,
       date: new Date().toLocaleDateString('uz-UZ'),
       review: '',
       before: workDraft.before,
@@ -600,7 +619,7 @@ export default function App() {
               categoryName: info.categoryName,
               experienceYears: info.experienceYears || 0,
               m2Price: info.m2Price || 0,
-              rating: 10,
+              rating: 0,
               reviewCount: 0,
               completedOrders: 0,
               verified: true,
@@ -648,7 +667,7 @@ export default function App() {
                 category: info.dailyCategory,
                 categoryName: dailyCategory?.name || info.dailyCategoryName,
                 dailyPrice: dailyCategory?.defaultPrice || 0,
-                rating: 10,
+                rating: 0,
                 completedOrders: 0,
                 verified: true,
                 isNew: true,
@@ -709,40 +728,88 @@ export default function App() {
     showToast(`Buyurtma (${newOrder.id}) yaratildi! Zakalat to‘landi.`);
   };
 
-  const handleCompleteOrder = (orderId, ratingValue) => {
+  const handleCompleteOrder = (orderId) => {
+    setRatingOrderId(orderId);
+    setRatingDraft(0);
+    setReviewTextDraft('');
+  };
+
+  const submitOrderReview = () => {
+    const targetOrder = orders.find((order) => order.id === ratingOrderId);
+    if (!targetOrder) return;
+    if (ratingDraft < 1 || ratingDraft > 10) {
+      showToast('Ustaga 1 dan 10 gacha baho bering.');
+      return;
+    }
+    if (!reviewTextDraft.trim()) {
+      showToast('Usta haqida qisqa izoh yozing.');
+      return;
+    }
+
+    const review = {
+      id: `review-${targetOrder.id}`,
+      reviewerName: userProfile?.fullName || tgUser?.first_name || 'Mijoz',
+      rating: ratingDraft,
+      comment: reviewTextDraft.trim(),
+      createdAt: Date.now(),
+    };
     setOrders((prev) =>
-      prev.map((o) =>
-        o.id === orderId ? { ...o, status: 'completed', rating: ratingValue } : o
+      prev.map((order) =>
+        order.id === targetOrder.id
+          ? { ...order, status: 'completed', rating: ratingDraft, review: review.comment }
+          : order
       )
     );
-    const targetOrder = orders.find((order) => order.id === orderId);
-    if (targetOrder?.mode === 'master') {
-      setMasters((prev) => {
-        const next = sortMasters(
-          prev.map((master) => {
-            if (master.id !== targetOrder.providerId) return master;
-            const oldReviewCount = master.reviewCount || 0;
-            const newReviewCount = oldReviewCount + 1;
-            const newRating =
-              (Number(master.rating || 0) * oldReviewCount + Number(ratingValue)) /
-              newReviewCount;
-            return {
-              ...master,
-              completedOrders: (master.completedOrders || 0) + 1,
-              reviewCount: newReviewCount,
-              rating: Math.round(newRating * 10) / 10,
-              isNew: false,
-            };
-          })
-        );
-        const customMasters = next.filter((master) =>
-          master.id.startsWith('m-')
-        );
-        localStorage.setItem('ustagoo_masters', JSON.stringify(customMasters));
-        return next;
+
+    if (targetOrder.mode === 'master') {
+      const next = sortMasters(
+        masters.map((master) => {
+          if (master.id !== targetOrder.providerId) return master;
+          const reviews = [...(master.reviews || []), review];
+          const ratingSum = reviews.reduce((sum, item) => sum + Number(item.rating || 0), 0);
+          return {
+            ...master,
+            completedOrders: (master.completedOrders || 0) + 1,
+            reviewCount: reviews.length,
+            rating: Math.round((ratingSum / reviews.length) * 10) / 10,
+            reviews,
+            isNew: false,
+          };
+        })
+      );
+      setMasters(next);
+      localStorage.setItem(
+        'ustagoo_masters',
+        JSON.stringify(next.filter((master) => master.id.startsWith('m-')))
+      );
+      const updatedMaster = next.find((master) => master.id === targetOrder.providerId);
+      if (updatedMaster) void postSharedProvider('/api/masters', { master: updatedMaster });
+    } else {
+      const next = dailyWorkers.map((worker) => {
+        if (worker.id !== targetOrder.providerId) return worker;
+        const reviews = [...(worker.reviews || []), review];
+        const ratingSum = reviews.reduce((sum, item) => sum + Number(item.rating || 0), 0);
+        return {
+          ...worker,
+          completedOrders: (worker.completedOrders || 0) + 1,
+          reviewCount: reviews.length,
+          rating: Math.round((ratingSum / reviews.length) * 10) / 10,
+          reviews,
+        };
       });
+      setDailyWorkers(next);
+      localStorage.setItem(
+        'ustagoo_daily_workers',
+        JSON.stringify(next.filter((worker) => worker.id.startsWith('w-')))
+      );
+      const updatedWorker = next.find((worker) => worker.id === targetOrder.providerId);
+      if (updatedWorker) {
+        void postSharedProvider('/api/daily-workers', { worker: updatedWorker });
+      }
     }
-    showToast('Ish yakunlandi, qolgan 60% to‘landi va baho saqlandi.');
+
+    setRatingOrderId(null);
+    showToast('Baho va izoh saqlandi, buyurtma yakunlandi.');
   };
 
   const handleCancelOrder = (orderId) => {
@@ -969,9 +1036,12 @@ export default function App() {
                             </p>
                           )}
                         </div>
-                        <div style={styles.ratingBox}>
-                          <Star size={14} fill="#f59e0b" color="#f59e0b" />
-                          <span>{m.rating}/10</span>
+                        <div style={styles.masterRating}>
+                          <RatingStars value={m.reviewCount ? m.rating : 0} />
+                          <strong>{m.reviewCount ? Number(m.rating).toFixed(1) : '0'}/10</strong>
+                          <span style={styles.muted}>
+                            {m.reviewCount || 0} ta baho
+                          </span>
                           {role === 'client' && (
                             <button
                               type="button"
@@ -990,6 +1060,22 @@ export default function App() {
                           )}
                         </div>
                       </div>
+                      {m.reviews?.length > 0 && (
+                        <div style={styles.masterReviews}>
+                          {m.reviews.slice(-2).reverse().map((review) => (
+                            <div key={review.id} style={styles.masterReview}>
+                              <div style={styles.reviewHeading}>
+                                <strong>{review.reviewerName}</strong>
+                                <span style={styles.reviewScore}>
+                                  <Star size={12} fill="#f59e0b" color="#f59e0b" />
+                                  {review.rating}/10
+                                </span>
+                              </div>
+                              <p style={styles.muted}>{review.comment}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
 
                       <div style={styles.cardBottom}>
                         <div>
@@ -1021,8 +1107,9 @@ export default function App() {
                           </p>
                         </div>
                         <div style={styles.ratingBox}>
-                          <Star size={14} fill="#f59e0b" color="#f59e0b" />
-                          <span>{w.rating}/10</span>
+                          <RatingStars value={w.reviewCount ? w.rating : 0} />
+                          <strong>{w.reviewCount ? Number(w.rating).toFixed(1) : '0'}/10</strong>
+                          <span style={styles.muted}>{w.reviewCount || 0} ta baho</span>
                         </div>
                       </div>
                       <div style={styles.cardBottom}>
@@ -1226,7 +1313,7 @@ export default function App() {
                       <div style={styles.actionRow}>
                         <button
                           type="button"
-                          onClick={() => handleCompleteOrder(ord.id, 10)}
+                          onClick={() => handleCompleteOrder(ord.id)}
                           style={styles.successBtn}
                         >
                           Ish tugadi (60% to‘lash)
@@ -1499,8 +1586,9 @@ export default function App() {
                   .map((order) => (
                     <div key={order.id} style={styles.reviewBox}>
                       <strong>{order.providerName}</strong>
-                      <div style={{ color: '#d97706', fontSize: 13, marginTop: 4 }}>
-                        Baho: {order.rating || 10}/10
+                      <div style={{ ...styles.reviewScore, marginTop: 4 }}>
+                        <RatingStars value={order.rating || 0} />
+                        {order.rating || 0}/10
                       </div>
                       {order.review ? (
                         <p style={{ ...styles.muted, marginTop: 4 }}>“{order.review}”</p>
@@ -1703,7 +1791,7 @@ export default function App() {
                         categoryName: category?.name || '',
                         experienceYears: 0,
                         m2Price: category?.defaultPrice || 0,
-                        rating: 10,
+                        rating: 0,
                         reviewCount: 0,
                         completedOrders: 0,
                         verified: true,
@@ -1749,7 +1837,7 @@ export default function App() {
                           category: selectedDailyCategory,
                           categoryName: dailyCategory?.name || '',
                           dailyPrice: dailyCategory?.defaultPrice || 0,
-                          rating: 10,
+                          rating: 0,
                           completedOrders: 0,
                           verified: true,
                           isNew: true,
@@ -1933,6 +2021,58 @@ export default function App() {
           );
         })}
       </nav>
+
+      {ratingOrderId && (
+        <div style={styles.reviewModalOverlay}>
+          <div style={styles.reviewModal}>
+            <h2 style={{ fontSize: 18 }}>Baholang va izohingiz</h2>
+            <p style={styles.muted}>Ustaning ishini 1 dan 10 gacha baholang.</p>
+            <div style={styles.ratingPicker}>
+              {Array.from({ length: 10 }, (_, index) => {
+                const score = index + 1;
+                return (
+                  <button
+                    key={score}
+                    type="button"
+                    aria-label={`${score} yulduz`}
+                    onClick={() => setRatingDraft(score)}
+                    style={styles.ratingPickerButton}
+                  >
+                    <Star
+                      size={23}
+                      fill={score <= ratingDraft ? '#f59e0b' : 'none'}
+                      color={score <= ratingDraft ? '#f59e0b' : '#cbd5e1'}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+            <strong style={styles.selectedRatingLabel}>{ratingDraft}/10</strong>
+            <textarea
+              value={reviewTextDraft}
+              onChange={(event) => setReviewTextDraft(event.target.value)}
+              placeholder="Usta qanday ishladi? Izoh yozing..."
+              style={{ ...styles.input, minHeight: 86, resize: 'vertical', marginTop: 12 }}
+            />
+            <div style={styles.actionRow}>
+              <button
+                type="button"
+                onClick={() => setRatingOrderId(null)}
+                style={styles.dangerBtn}
+              >
+                Bekor qilish
+              </button>
+              <button
+                type="button"
+                onClick={submitOrderReview}
+                style={styles.primaryBtn}
+              >
+                Bahoni saqlash
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {orderTarget && (
         <OrderModal
@@ -2218,6 +2358,81 @@ const styles = {
     fontWeight: 700,
     fontSize: 13,
     height: 'fit-content',
+  },
+  ratingStars: { display: 'inline-flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap' },
+  masterRating: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-end',
+    gap: 3,
+    minWidth: 88,
+    fontSize: 12,
+  },
+  masterReviews: {
+    marginTop: 10,
+    paddingTop: 8,
+    borderTop: '1px solid #f1f5f9',
+  },
+  masterReview: {
+    background: '#f8fafc',
+    borderRadius: 9,
+    padding: '7px 9px',
+    marginTop: 6,
+  },
+  reviewHeading: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    fontSize: 12,
+  },
+  reviewScore: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 3,
+    color: '#b45309',
+    fontWeight: 700,
+  },
+  reviewModalOverlay: {
+    position: 'fixed',
+    inset: 0,
+    zIndex: 90,
+    background: 'rgba(15, 23, 42, .6)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 18,
+  },
+  reviewModal: {
+    width: '100%',
+    maxWidth: 420,
+    background: '#fff',
+    borderRadius: 18,
+    padding: 20,
+    boxShadow: '0 20px 50px rgba(15, 23, 42, .22)',
+  },
+  ratingPicker: {
+    display: 'flex',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: 2,
+    marginTop: 18,
+  },
+  ratingPickerButton: {
+    width: 30,
+    height: 34,
+    border: 'none',
+    background: 'transparent',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  selectedRatingLabel: {
+    display: 'block',
+    textAlign: 'center',
+    color: '#b45309',
+    marginTop: 4,
   },
   muted: { fontSize: 12, color: '#6b7280', marginTop: 2 },
   cardBottom: {
