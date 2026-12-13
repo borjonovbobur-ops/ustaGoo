@@ -17,6 +17,7 @@ import {
   ChevronDown,
   X,
   CreditCard,
+  Phone,
 } from 'lucide-react';
 import {
   DAILY_CATEGORIES,
@@ -488,6 +489,7 @@ export default function App() {
             ? {
                 ...master,
                 fullName: updatedProfile.fullName,
+                phone: updatedProfile.phone,
                 masterSkill: updatedProfile.masterSkill,
               }
             : master
@@ -501,6 +503,28 @@ export default function App() {
         localStorage.setItem(
           'ustagoo_masters',
           JSON.stringify(next.filter((master) => master.id.startsWith('m-')))
+        );
+        return next;
+      });
+      setDailyWorkers((prev) => {
+        const next = prev.map((worker) =>
+          worker.id === `w-${tgUser?.id || ''}`
+            ? {
+                ...worker,
+                fullName: updatedProfile.fullName,
+                phone: updatedProfile.phone,
+              }
+            : worker
+        );
+        const updatedWorker = next.find(
+          (worker) => worker.id === `w-${tgUser?.id || ''}`
+        );
+        if (updatedWorker) {
+          void postSharedProvider('/api/daily-workers', { worker: updatedWorker });
+        }
+        localStorage.setItem(
+          'ustagoo_daily_workers',
+          JSON.stringify(next.filter((worker) => worker.id.startsWith('w-')))
         );
         return next;
       });
@@ -615,6 +639,7 @@ export default function App() {
             const registeredMaster = {
               id: `m-${tgUser?.id || Date.now()}`,
               fullName: info.fullName,
+              phone: info.phone || '',
               category: info.category,
               categoryName: info.categoryName,
               experienceYears: info.experienceYears || 0,
@@ -664,6 +689,7 @@ export default function App() {
               const registeredDailyWorker = {
                 id: `w-${tgUser?.id || Date.now()}`,
                 fullName: info.fullName,
+                phone: info.phone || '',
                 category: info.dailyCategory,
                 categoryName: dailyCategory?.name || info.dailyCategoryName,
                 dailyPrice: dailyCategory?.defaultPrice || 0,
@@ -1310,9 +1336,14 @@ export default function App() {
                       <div>Chek: {ord.receiptName}</div>
                       {ord.receiptName && ord.receiptName !== 'Chek yuklanmadi' && (
                         <>
-                          <div style={{ color: '#2563eb', fontWeight: 600, marginTop: 4 }}>
-                            Usta telefoni: +998 90 412 88 15
-                          </div>
+                          {ord.providerPhone && (
+                            <a
+                              href={`tel:${ord.providerPhone}`}
+                              style={styles.orderPhoneLink}
+                            >
+                              Usta telefoni: {ord.providerPhone}
+                            </a>
+                          )}
                           <div style={{ fontSize: 11, color: '#059669' }}>
                             Hisobot va chek @UstaGooHisobot ga yuborildi
                           </div>
@@ -1804,6 +1835,7 @@ export default function App() {
                       const registeredMaster = {
                         id: `m-${tgUser?.id || Date.now()}`,
                         fullName: userProfile?.fullName || tgUser?.first_name || 'Usta',
+                        phone: profileDraft.phone || userProfile?.phone || '',
                         category: selectedMasterCategory,
                         categoryName: category?.name || '',
                         experienceYears: 0,
@@ -1851,6 +1883,7 @@ export default function App() {
                         const registeredDailyWorker = {
                           id: `w-${tgUser?.id || Date.now()}`,
                           fullName: userProfile?.fullName || tgUser?.first_name || 'Ishchi',
+                          phone: profileDraft.phone || userProfile?.phone || '',
                           category: selectedDailyCategory,
                           categoryName: dailyCategory?.name || '',
                           dailyPrice: dailyCategory?.defaultPrice || 0,
@@ -2074,6 +2107,17 @@ export default function App() {
               >
                 <X size={20} />
               </button>
+            </div>
+
+            <div style={styles.masterDetailPhone}>
+              <Phone size={16} />
+              {selectedMaster.phone ? (
+                <a href={`tel:${selectedMaster.phone}`} style={styles.masterPhoneLink}>
+                  {selectedMaster.phone}
+                </a>
+              ) : (
+                <span>Telefon raqami hali kiritilmagan</span>
+              )}
             </div>
 
             {selectedMaster.masterSkill && (
@@ -2679,6 +2723,29 @@ const styles = {
     fontSize: 11,
     fontWeight: 600,
     cursor: 'pointer',
+  },
+  masterDetailPhone: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+    padding: 10,
+    borderRadius: 10,
+    background: '#eff6ff',
+    color: '#2563eb',
+    fontSize: 13,
+  },
+  masterPhoneLink: {
+    color: '#1d4ed8',
+    fontWeight: 700,
+    textDecoration: 'none',
+  },
+  orderPhoneLink: {
+    display: 'block',
+    color: '#2563eb',
+    fontWeight: 600,
+    marginTop: 4,
+    textDecoration: 'none',
   },
   muted: { fontSize: 12, color: '#6b7280', marginTop: 2 },
   cardBottom: {

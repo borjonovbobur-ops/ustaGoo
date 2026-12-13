@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Calendar, CreditCard, MapPin } from 'lucide-react';
+import { X, Calendar, CreditCard, MapPin, Phone } from 'lucide-react';
 import {
   calculateOrderPrices,
   formatSum,
@@ -27,6 +27,7 @@ export default function OrderModal({ target, mode, onClose, onConfirm }) {
       mode,
       providerId: target.id,
       providerName: target.fullName,
+      providerPhone: target.phone || '',
       categoryName: target.categoryName,
       volume: Number(volume) || 1,
       unit: mode === 'master' ? 'm²' : 'ishchi/kun',
@@ -52,6 +53,11 @@ export default function OrderModal({ target, mode, onClose, onConfirm }) {
             <p style={styles.sub}>
               {target.fullName} · {target.categoryName}
             </p>
+            {target.phone && (
+              <a href={`tel:${target.phone}`} style={styles.phoneLink}>
+                <Phone size={14} /> {target.phone}
+              </a>
+            )}
           </div>
           <button type="button" onClick={onClose} style={styles.closeBtn}>
             <X size={20} />
@@ -131,6 +137,11 @@ export default function OrderModal({ target, mode, onClose, onConfirm }) {
                 <strong>**** {target.cardLast4}</strong>
               </div>
             )}
+            {target.cardLast4 && (
+              <p style={styles.cardNotice}>
+                To‘liq karta raqami saqlanmaydi. To‘lovdan oldin usta bilan telefon orqali bog‘laning.
+              </p>
+            )}
           </div>
 
           <label style={styles.label}>
@@ -186,6 +197,16 @@ const styles = {
   },
   title: { fontSize: 18, fontWeight: 700 },
   sub: { fontSize: 13, color: '#6b7280', marginTop: 2 },
+  phoneLink: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 6,
+    color: '#2563eb',
+    fontSize: 13,
+    fontWeight: 600,
+    textDecoration: 'none',
+  },
   closeBtn: {
     background: '#f3f4f6',
     border: 'none',
@@ -225,6 +246,12 @@ const styles = {
     flexDirection: 'column',
     gap: 6,
     fontSize: 13,
+  },
+  cardNotice: {
+    color: '#64748b',
+    fontSize: 11,
+    lineHeight: 1.4,
+    marginTop: 2,
   },
   sumRow: {
     display: 'flex',
