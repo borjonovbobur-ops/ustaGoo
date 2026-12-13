@@ -1042,96 +1042,91 @@ export default function App() {
             <div style={styles.list}>
               {providerMode === 'master'
                 ? filteredMasters.map((m) => (
-                    <div key={m.id} className="providerCard" style={styles.card}>
-                      <div style={styles.cardTop}>
-                        <div>
-                          <div style={styles.nameRow}>
-                            {m.photoUrl ? (
-                              <img
-                                src={m.photoUrl}
-                                alt={m.fullName}
-                                style={{ width: 38, height: 38, borderRadius: '50%', objectFit: 'cover' }}
-                              />
-                            ) : (
-                              <div style={styles.masterAvatar}>{m.fullName?.charAt(0) || 'U'}</div>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => setSelectedMaster(m)}
-                              style={styles.masterNameButton}
-                            >
-                              {m.fullName}
-                            </button>
-                            {m.verified && (
-                              <span style={styles.verifiedBadge}>
-                                <CheckCircle2 size={13} /> Tasdiqlangan
-                              </span>
-                            )}
-                            {m.isNew && <span style={styles.newBadge}>Yangi</span>}
+                    <div key={m.id} className="providerCard masterProviderCard" style={styles.masterCard}>
+                      <div className="masterCover">
+                        {m.photoUrl ? (
+                          <img src={m.photoUrl} alt={m.fullName} className="masterCoverImage" />
+                        ) : (
+                          <div className="masterCoverFallback">
+                            {m.fullName?.charAt(0) || 'U'}
                           </div>
-                          <p style={styles.muted}>
-                            {m.categoryName} · {m.experienceYears} yil tajriba ·{' '}
-                            {m.completedOrders} ta buyurtma
-                          </p>
-                          {m.masterSkill && (
-                            <p style={{ ...styles.muted, marginTop: 4 }}>
-                              Ustaligi: {m.masterSkill}
-                            </p>
+                        )}
+                        <div className="masterCoverGradient" />
+                        <div className="masterCoverBadges">
+                          {m.verified && (
+                            <span style={styles.verifiedBadge}>
+                              <CheckCircle2 size={13} /> Tasdiqlangan usta
+                            </span>
                           )}
+                          {m.isNew && <span style={styles.newBadge}>Yangi</span>}
                         </div>
-                        <div style={styles.masterRating}>
-                          <RatingStars value={m.reviewCount ? m.rating : 0} />
-                          <strong>{m.reviewCount ? Number(m.rating).toFixed(1) : '0'}/10</strong>
-                          <span style={styles.muted}>
-                            {m.reviewCount || 0} ta baho
-                          </span>
-                          {role === 'client' && (
-                            <button
-                              type="button"
-                              onClick={() => toggleFavorite(m.id)}
-                              style={{
-                                ...styles.favoriteBtn,
-                                color: favorites.includes(m.id) ? '#dc2626' : '#94a3b8',
-                              }}
-                              title="Sevimlilar"
-                            >
-                              <Heart
-                                size={17}
-                                fill={favorites.includes(m.id) ? '#dc2626' : 'none'}
-                              />
-                            </button>
-                          )}
+                        {role === 'client' && (
+                          <button
+                            type="button"
+                            onClick={() => toggleFavorite(m.id)}
+                            className="masterFavoriteButton"
+                            title="Sevimlilar"
+                          >
+                            <Heart
+                              size={18}
+                              fill={favorites.includes(m.id) ? '#f58a1f' : 'none'}
+                            />
+                          </button>
+                        )}
+                        <div className="masterCoverInfo">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedMaster(m)}
+                            style={styles.masterNameButton}
+                          >
+                            {m.fullName}
+                          </button>
+                          <p className="masterCoverSub">
+                            {m.categoryName} · {m.experienceYears} yil tajriba · {m.completedOrders} ta buyurtma
+                          </p>
                         </div>
                       </div>
-                      {m.reviews?.length > 0 && (
-                        <div style={styles.masterReviews}>
-                          {m.reviews.slice(-2).reverse().map((review) => (
-                            <div key={review.id} style={styles.masterReview}>
-                              <div style={styles.reviewHeading}>
-                                <strong>{review.reviewerName}</strong>
-                                <span style={styles.reviewScore}>
-                                  <Star size={12} fill="#f59e0b" color="#f59e0b" />
-                                  {review.rating}/10
-                                </span>
+                      <div style={styles.masterCardBody}>
+                        <div style={styles.masterMetaRow}>
+                          <RatingStars value={m.reviewCount ? m.rating : 0} size={13} />
+                          <strong>{m.reviewCount ? Number(m.rating).toFixed(1) : '0'}/10</strong>
+                          <span className="masterReviewCount">
+                            ({m.reviewCount || 0} ta baho)
+                          </span>
+                        </div>
+                        {m.masterSkill && (
+                          <p className="masterSkillLine">Ustaligi: {m.masterSkill}</p>
+                        )}
+                        {m.reviews?.length > 0 && (
+                          <div style={styles.masterReviews}>
+                            {m.reviews.slice(-2).reverse().map((review) => (
+                              <div key={review.id} style={styles.masterReview}>
+                                <div style={styles.reviewHeading}>
+                                  <strong>{review.reviewerName}</strong>
+                                  <span style={styles.reviewScore}>
+                                    <Star size={12} fill="#f59e0b" color="#f59e0b" />
+                                    {review.rating}/10
+                                  </span>
+                                </div>
+                                <p className="masterReviewComment">{review.comment}</p>
                               </div>
-                              <p style={styles.muted}>{review.comment}</p>
-                            </div>
-                          ))}
+                            ))}
+                          </div>
+                        )}
+                        <div style={styles.masterCardBottom}>
+                          <div>
+                            <span style={styles.price}>{formatSum(m.m2Price)}</span>
+                            <span className="masterPriceUnit"> / m²</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setOrderTarget(m)}
+                            className="masterOrderButton"
+                          >
+                            <span aria-hidden="true">🔧</span>
+                            {t('Buyurtma berish', 'Сделать заказ')}
+                          </button>
                         </div>
-                      )}
-
-                      <div style={styles.cardBottom}>
-                        <div>
-                          <span style={styles.price}>{formatSum(m.m2Price)}</span>
-                          <span style={styles.muted}> / m²</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setOrderTarget(m)}
-                          style={styles.primaryBtn}
-                        >
-                          {t('Buyurtma berish', 'Сделать заказ')}
-                        </button>
                       </div>
                     </div>
                   ))
@@ -2052,7 +2047,7 @@ export default function App() {
               onClick={() => changeTab(tab.id)}
               style={{
                 ...styles.navBtn,
-                color: active ? '#2563eb' : '#6b7280',
+                color: active ? '#f58a1f' : '#a8b5c3',
               }}
             >
               <Icon size={20} />
@@ -2298,21 +2293,22 @@ const styles = {
     maxWidth: 480,
     margin: '0 auto',
     minHeight: '100vh',
-    background: '#f4f6f9',
+    background: '#182535',
+    color: '#f8fafc',
     paddingBottom: 76,
   },
   header: {
     position: 'sticky',
     top: 0,
     zIndex: 20,
-    background: '#fff',
-    borderBottom: '1px solid #e5e7eb',
+    background: '#182535',
+    borderBottom: '1px solid #2b3d51',
     padding: '12px 16px',
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  brand: { fontSize: 18, fontWeight: 800, color: '#2563eb', marginRight: 4 },
+  brand: { fontSize: 18, fontWeight: 800, color: '#f58a1f', marginRight: 4 },
   avatarCircle: {
     width: 34,
     height: 34,
@@ -2331,8 +2327,8 @@ const styles = {
   rolePill: {
     fontSize: 12,
     fontWeight: 600,
-    background: '#eff6ff',
-    color: '#1d4ed8',
+    background: '#263a50',
+    color: '#dbeafe',
     padding: '3px 8px',
     borderRadius: 999,
   },
@@ -2342,9 +2338,9 @@ const styles = {
     gap: 5,
     fontSize: 13,
     fontWeight: 600,
-    color: '#374151',
+    color: '#e2e8f0',
     textDecoration: 'none',
-    background: '#f3f4f6',
+    background: '#263a50',
     padding: '6px 10px',
     borderRadius: 999,
   },
@@ -2353,8 +2349,8 @@ const styles = {
     height: 34,
     borderRadius: '50%',
     border: 'none',
-    background: '#eff6ff',
-    color: '#2563eb',
+    background: '#263a50',
+    color: '#f8fafc',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -2364,8 +2360,8 @@ const styles = {
     maxWidth: 480,
     margin: '0 auto',
     height: 48,
-    background: '#fff',
-    borderBottom: '1px solid #e5e7eb',
+    background: '#213247',
+    borderBottom: '1px solid #34495f',
     display: 'flex',
     alignItems: 'center',
     gap: 8,
@@ -2375,6 +2371,7 @@ const styles = {
     flex: 1,
     border: 'none',
     outline: 'none',
+    color: '#f8fafc',
     fontSize: 14,
   },
   searchClear: {
@@ -2402,10 +2399,10 @@ const styles = {
     maxWidth: '90%',
     textAlign: 'center',
   },
-  main: { padding: 14 },
+  main: { padding: 14, color: '#f8fafc' },
   segment: {
     display: 'flex',
-    background: '#e5e7eb',
+    background: '#223448',
     borderRadius: 12,
     padding: 4,
     marginBottom: 12,
@@ -2420,7 +2417,7 @@ const styles = {
     fontSize: 13,
     cursor: 'pointer',
   },
-  segActive: { background: '#fff', color: '#2563eb', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' },
+  segActive: { background: '#344b63', color: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' },
   chips: {
     display: 'flex',
     gap: 8,
@@ -2432,19 +2429,48 @@ const styles = {
     whiteSpace: 'nowrap',
     padding: '6px 12px',
     borderRadius: 999,
-    border: '1px solid #d1d5db',
-    background: '#fff',
+    border: '1px solid #3b5066',
+    background: '#223448',
+    color: '#e2e8f0',
     fontSize: 12,
     fontWeight: 600,
     cursor: 'pointer',
   },
-  chipActive: { background: '#2563eb', color: '#fff', borderColor: '#2563eb' },
+  chipActive: { background: '#f58a1f', color: '#fff', borderColor: '#f58a1f' },
   list: { display: 'flex', flexDirection: 'column', gap: 12 },
   card: {
     background: '#fff',
     borderRadius: 14,
     padding: 14,
     border: '1px solid #e5e7eb',
+    color: '#111827',
+  },
+  masterCard: {
+    background: '#1d2c3b',
+    borderRadius: 16,
+    padding: 0,
+    border: '1px solid rgba(255,255,255,0.1)',
+    overflow: 'hidden',
+    color: '#f8fafc',
+    boxShadow: '0 8px 22px rgba(5,12,22,0.22)',
+  },
+  masterCardBody: {
+    padding: '12px 14px 14px',
+  },
+  masterMetaRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 7,
+    fontSize: 13,
+  },
+  masterCardBottom: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 12,
+    paddingTop: 11,
+    borderTop: '1px solid rgba(255,255,255,0.13)',
   },
   cardTop: { display: 'flex', justifyContent: 'space-between', gap: 8 },
   nameRow: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
@@ -2463,8 +2489,8 @@ const styles = {
     border: 'none',
     padding: 0,
     background: 'transparent',
-    color: '#111827',
-    fontSize: 15,
+    color: '#fff',
+    fontSize: 19,
     fontWeight: 700,
     cursor: 'pointer',
     textAlign: 'left',
@@ -2539,6 +2565,7 @@ const styles = {
     border: '1px solid #e2e8f0',
     borderRadius: 10,
     padding: 10,
+    color: '#111827',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
@@ -2598,10 +2625,10 @@ const styles = {
   masterReviews: {
     marginTop: 10,
     paddingTop: 8,
-    borderTop: '1px solid #f1f5f9',
+    borderTop: '1px solid rgba(255,255,255,0.12)',
   },
   masterReview: {
-    background: '#f8fafc',
+    background: '#26394c',
     borderRadius: 9,
     padding: '7px 9px',
     marginTop: 6,
@@ -2612,6 +2639,7 @@ const styles = {
     justifyContent: 'space-between',
     gap: 8,
     fontSize: 12,
+    color: '#f8fafc',
   },
   reviewScore: {
     display: 'inline-flex',
@@ -2634,6 +2662,7 @@ const styles = {
     width: '100%',
     maxWidth: 420,
     background: '#fff',
+    color: '#111827',
     borderRadius: 18,
     padding: 20,
     boxShadow: '0 20px 50px rgba(15, 23, 42, .22)',
@@ -2701,6 +2730,7 @@ const styles = {
     padding: 10,
     borderRadius: 10,
     background: '#f8fafc',
+    color: '#111827',
     fontSize: 13,
     fontWeight: 600,
   },
@@ -2717,6 +2747,7 @@ const styles = {
   masterDetailWork: {
     border: '1px solid #e5e7eb',
     background: '#fff',
+    color: '#111827',
     borderRadius: 10,
     overflow: 'hidden',
     textAlign: 'left',
@@ -2769,11 +2800,12 @@ const styles = {
   },
   upcomingBox: {
     marginTop: 14,
-    background: '#fff',
+    background: '#213247',
+    color: '#e2e8f0',
     padding: 12,
     borderRadius: 12,
     fontSize: 12,
-    border: '1px dashed #d1d5db',
+    border: '1px dashed #52677d',
   },
   sectionTitle: { fontSize: 17, fontWeight: 700, marginBottom: 4 },
   workBanner: {
@@ -2797,6 +2829,7 @@ const styles = {
     border: '1px solid #e5e7eb',
     borderRadius: 14,
     background: '#fff',
+    color: '#111827',
     overflow: 'hidden',
     padding: 0,
     textAlign: 'left',
@@ -2874,6 +2907,7 @@ const styles = {
     maxHeight: '88vh',
     overflowY: 'auto',
     background: '#fff',
+    color: '#111827',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 16,
@@ -2916,6 +2950,7 @@ const styles = {
     borderRadius: 16,
     padding: '26px 16px',
     textAlign: 'center',
+    color: '#111827',
   },
   emptyIllustration: { fontSize: 42, marginBottom: 8 },
   guideCard: {
@@ -2923,6 +2958,7 @@ const styles = {
     borderRadius: 16,
     border: '1px solid #e5e7eb',
     padding: 12,
+    color: '#111827',
   },
   guideStep: {
     width: '100%',
@@ -2931,6 +2967,7 @@ const styles = {
     gap: 10,
     border: '1px solid #eef2f7',
     background: '#f8fafc',
+    color: '#111827',
     borderRadius: 12,
     padding: 10,
     marginTop: 8,
@@ -2989,6 +3026,7 @@ const styles = {
     minHeight: 58,
     border: 'none',
     background: '#fff',
+    color: '#111827',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -3048,8 +3086,8 @@ const styles = {
     transform: 'translateX(-50%)',
     width: '100%',
     maxWidth: 480,
-    background: '#fff',
-    borderTop: '1px solid #e5e7eb',
+    background: '#182535',
+    borderTop: '1px solid #2b3d51',
     display: 'flex',
     justifyContent: 'space-around',
     padding: '8px 4px',
@@ -3061,7 +3099,7 @@ const styles = {
     left: 0,
     width: '20%',
     height: 3,
-    background: '#2563eb',
+    background: '#f58a1f',
     borderRadius: '0 0 999px 999px',
     transition: 'transform 0.32s cubic-bezier(.22,.61,.36,1)',
   },

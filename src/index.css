@@ -1,5 +1,5 @@
 :root {
-  --bg: #f4f6f9;
+  --bg: #182535;
   --surface: #ffffff;
   --text: #111827;
   --muted: #6b7280;
@@ -22,6 +22,138 @@ body {
   background-color: var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
+}
+
+.masterCover {
+  position: relative;
+  height: 190px;
+  overflow: hidden;
+  background: #26394c;
+}
+
+.masterCoverImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s ease;
+}
+
+.masterProviderCard:hover .masterCoverImage {
+  transform: scale(1.035);
+}
+
+.masterCoverFallback {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: #fff;
+  font-size: 64px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #344b63, #182535);
+}
+
+.masterCoverGradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(13, 25, 38, 0.28) 0%,
+    rgba(13, 25, 38, 0.04) 34%,
+    rgba(13, 25, 38, 0.94) 100%
+  );
+  pointer-events: none;
+}
+
+.masterCoverBadges {
+  position: absolute;
+  top: 11px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.masterCoverInfo {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  left: 14px;
+}
+
+.masterCoverSub {
+  margin-top: 4px;
+  color: #e2e8f0;
+  font-size: 12px;
+  line-height: 1.4;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.masterFavoriteButton {
+  position: absolute;
+  top: 10px;
+  right: 11px;
+  z-index: 1;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(15, 23, 42, 0.58);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.masterReviewCount,
+.masterSkillLine,
+.masterReviewComment,
+.masterPriceUnit {
+  color: #b7c4d2;
+  font-size: 12px;
+}
+
+.masterSkillLine {
+  margin-top: 6px;
+}
+
+.masterReviewComment {
+  margin-top: 4px;
+  line-height: 1.45;
+}
+
+.masterProviderCard .muted {
+  color: #b7c4d2 !important;
+}
+
+.masterProviderCard .price {
+  color: #fff;
+  font-size: 17px;
+}
+
+.masterOrderButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 13px;
+  border: none;
+  border-radius: 10px;
+  color: #fff;
+  background: #f58a1f;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(245, 138, 31, 0.24);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.masterOrderButton:hover {
+  background: #e8790d;
+  transform: translateY(-1px);
 }
 
 button,
@@ -267,6 +399,11 @@ textarea {
   border-color: #bfdbfe;
 }
 
+.masterProviderCard:hover {
+  border-color: rgba(245, 138, 31, 0.5) !important;
+  box-shadow: 0 12px 28px rgba(5, 12, 22, 0.34);
+}
+
 .providerCard:active,
 .workCard:active,
 .guideStep:active,
@@ -314,5 +451,16 @@ button:active {
   .workCard:hover {
     transform: none;
     box-shadow: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .masterCover {
+    height: 170px;
+  }
+
+  .masterOrderButton {
+    padding: 8px 10px;
+    font-size: 12px;
   }
 }
