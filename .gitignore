@@ -2,3 +2,4 @@ node_modules
 dist
 .env
 .telegram-offset-*.json
+.ustagoo-state.json

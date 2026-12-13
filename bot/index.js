@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import http from 'node:http';
 
 // Load .env manually (zero external dependencies)
 const envPath = path.resolve(process.cwd(), '.env');
@@ -20,6 +21,83 @@ const TOKEN = process.env.BOT_TOKEN;
 const SUPPORT_TOKEN = process.env.SUPPORT_BOT_TOKEN;
 const HISOBOT_TOKEN = process.env.HISOBOT_BOT_TOKEN;
 const WEB_APP_URL = process.env.WEB_APP_URL || 'https://borjonovbobur-ops.github.io/ustaGoo/';
+const API_PORT = Number(process.env.API_PORT || 3001);
+const STATE_PATH = path.resolve(process.cwd(), '.ustagoo-state.json');
+
+function readSharedState() {
+  try {
+    if (!fs.existsSync(STATE_PATH)) {
+      return { masters: [], dailyWorkers: [] };
+    }
+    const state = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8'));
+    return {
+      masters: Array.isArray(state.masters) ? state.masters : [],
+      dailyWorkers: Array.isArray(state.dailyWorkers) ? state.dailyWorkers : [],
+    };
+  } catch {
+    return { masters: [], dailyWorkers: [] };
+  }
+}
+
+function writeSharedState(state) {
+  fs.writeFileSync(STATE_PATH, JSON.stringify(state, null, 2), 'utf8');
+}
+
+function sendJson(res, statusCode, value) {
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+  });
+  res.end(JSON.stringify(value));
+}
+
+const apiServer = http.createServer(async (req, res) => {
+  if (req.method === 'OPTIONS') {
+    sendJson(res, 204, {});
+    return;
+  }
+
+  const url = new URL(req.url || '/', 'http://localhost');
+  if (req.method === 'GET' && url.pathname === '/api/state') {
+    sendJson(res, 200, readSharedState());
+    return;
+  }
+
+  if (req.method === 'POST' && ['/api/masters', '/api/daily-workers'].includes(url.pathname)) {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    try {
+      const payload = JSON.parse(body || '{}');
+      const state = readSharedState();
+      if (url.pathname === '/api/masters' && payload.master) {
+        state.masters = [
+          ...state.masters.filter((item) => item.id !== payload.master.id),
+          payload.master,
+        ];
+        writeSharedState(state);
+      }
+      if (url.pathname === '/api/daily-workers' && payload.worker) {
+        state.dailyWorkers = [
+          ...state.dailyWorkers.filter((item) => item.id !== payload.worker.id),
+          payload.worker,
+        ];
+        writeSharedState(state);
+      }
+      sendJson(res, 200, { ok: true });
+    } catch (error) {
+      sendJson(res, 400, { ok: false, error: error.message });
+    }
+    return;
+  }
+
+  sendJson(res, 404, { ok: false, error: 'Not found' });
+});
+
+apiServer.listen(API_PORT, '0.0.0.0', () => {
+  console.log(`UstaGoo shared API ishga tushdi: http://0.0.0.0:${API_PORT}`);
+});
 if (!TOKEN) {
   console.error('BOT_TOKEN .env faylida topilmadi!');
   process.exit(1);

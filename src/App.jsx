@@ -164,11 +164,80 @@ export default function App() {
     localStorage.setItem('ustagoo_lang', lang);
   }, [lang]);
 
+  useEffect(() => {
+    const apiUrl =
+      import.meta.env.VITE_API_URL ||
+      window.USTAGOO_API_URL ||
+      localStorage.getItem('ustagoo_api_url') ||
+      '';
+    if (!apiUrl) return;
+
+    let cancelled = false;
+    const syncSharedState = async () => {
+      try {
+        const response = await fetch(`${apiUrl.replace(/\/$/, '')}/api/state`);
+        if (!response.ok) return;
+        const shared = await response.json();
+        if (cancelled) return;
+
+        if (Array.isArray(shared.masters)) {
+          setMasters((prev) => {
+            const localMasters = prev.filter((master) => !master.id.startsWith('m-'));
+            const next = sortMasters([...localMasters, ...shared.masters]);
+            localStorage.setItem(
+              'ustagoo_masters',
+              JSON.stringify(next.filter((master) => master.id.startsWith('m-')))
+            );
+            return next;
+          });
+        }
+        if (Array.isArray(shared.dailyWorkers)) {
+          setDailyWorkers((prev) => {
+            const localWorkers = prev.filter((worker) => !worker.id.startsWith('w-'));
+            const next = [...localWorkers, ...shared.dailyWorkers];
+            localStorage.setItem(
+              'ustagoo_daily_workers',
+              JSON.stringify(next.filter((worker) => worker.id.startsWith('w-')))
+            );
+            return next;
+          });
+        }
+      } catch {
+        // Shared data remains unavailable until the API is reachable.
+      }
+    };
+
+    syncSharedState();
+    const interval = setInterval(syncSharedState, 5000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, []);
+
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(''), 3200);
   };
   const t = (uz, ru) => (lang === 'ru' ? ru : uz);
+
+  const postSharedProvider = async (endpoint, payload) => {
+    const apiUrl =
+      import.meta.env.VITE_API_URL ||
+      window.USTAGOO_API_URL ||
+      localStorage.getItem('ustagoo_api_url') ||
+      '';
+    if (!apiUrl) return;
+    try {
+      await fetch(`${apiUrl.replace(/\/$/, '')}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+    } catch {
+      showToast('Umumiy ro‘yxat serveriga ulanib bo‘lmadi.');
+    }
+  };
 
   const saveProfileDetails = () => {
     if (!profileDraft.fullName.trim() || profileDraft.phone.replace(/\D/g, '').length < 9) {
@@ -199,9 +268,14 @@ export default function App() {
               }
             : master
         );
+        const updatedMaster = next.find(
+          (master) => master.id === `m-${tgUser?.id || ''}`
+        );
+        if (updatedMaster) {
+          void postSharedProvider('/api/masters', { master: updatedMaster });
+        }
         localStorage.setItem(
           'ustagoo_masters',
-          'ustagoo_daily_workers',
           JSON.stringify(next.filter((master) => master.id.startsWith('m-')))
         );
         return next;
@@ -363,6 +437,7 @@ export default function App() {
                     ? (MASTER_CATEGORIES.find((item) => item.id === info.category)?.name || '')
                     : info.categoryName,
                 };
+                void postSharedProvider('/api/masters', { master: masterProfile });
                 const withoutSelf = prev.filter(
                   (master) => master.id !== masterProfile.id
                 );
@@ -398,6 +473,7 @@ export default function App() {
                   ...prev.filter((worker) => worker.id !== registeredDailyWorker.id),
                   registeredDailyWorker,
                 ];
+                void postSharedProvider('/api/daily-workers', { worker: registeredDailyWorker });
                 localStorage.setItem(
                   'ustagoo_daily_workers',
                   JSON.stringify(next.filter((worker) => worker.id.startsWith('w-')))
