@@ -27,15 +27,16 @@ const STATE_PATH = path.resolve(process.cwd(), '.ustagoo-state.json');
 function readSharedState() {
   try {
     if (!fs.existsSync(STATE_PATH)) {
-      return { masters: [], dailyWorkers: [] };
+      return { masters: [], dailyWorkers: [], works: [] };
     }
     const state = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8'));
     return {
       masters: Array.isArray(state.masters) ? state.masters : [],
       dailyWorkers: Array.isArray(state.dailyWorkers) ? state.dailyWorkers : [],
+      works: Array.isArray(state.works) ? state.works : [],
     };
   } catch {
-    return { masters: [], dailyWorkers: [] };
+    return { masters: [], dailyWorkers: [], works: [] };
   }
 }
 
@@ -65,7 +66,7 @@ const apiServer = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.method === 'POST' && ['/api/masters', '/api/daily-workers'].includes(url.pathname)) {
+  if (req.method === 'POST' && ['/api/masters', '/api/daily-workers', '/api/works', '/api/works/delete'].includes(url.pathname)) {
     let body = '';
     for await (const chunk of req) body += chunk;
     try {
@@ -83,6 +84,17 @@ const apiServer = http.createServer(async (req, res) => {
           ...state.dailyWorkers.filter((item) => item.id !== payload.worker.id),
           payload.worker,
         ];
+        writeSharedState(state);
+      }
+      if (url.pathname === '/api/works' && payload.work) {
+        state.works = [
+          payload.work,
+          ...state.works.filter((item) => item.id !== payload.work.id),
+        ];
+        writeSharedState(state);
+      }
+      if (url.pathname === '/api/works/delete' && payload.workId) {
+        state.works = state.works.filter((item) => item.id !== payload.workId);
         writeSharedState(state);
       }
       sendJson(res, 200, { ok: true });

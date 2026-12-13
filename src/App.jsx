@@ -83,6 +83,37 @@ function CountUp({ value }) {
   return <strong>{display}</strong>;
 }
 
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) {
+      resolve('');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      reject(new Error('Rasm hajmi 8 MB dan kichik bo‘lishi kerak.'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Rasmni o‘qib bo‘lmadi.'));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error('Rasm formati noto‘g‘ri.'));
+      image.onload = () => {
+        const maxWidth = 900;
+        const scale = Math.min(1, maxWidth / image.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(image.width * scale);
+        canvas.height = Math.round(image.height * scale);
+        const context = canvas.getContext('2d');
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      };
+      image.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function App() {
   const [tgUser, setTgUser] = useState(null);
   const [showSplash, setShowSplash] = useState(true);
@@ -173,6 +204,18 @@ export default function App() {
   const [selectedWork, setSelectedWork] = useState(null);
   const [screenLoading, setScreenLoading] = useState(true);
   const [guideIndex, setGuideIndex] = useState(0);
+  const [masterWorks, setMasterWorks] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ustagoo_works') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [workDraft, setWorkDraft] = useState({
+    title: '',
+    before: '',
+    after: '',
+  });
 
   useEffect(() => {
     const timer = setTimeout(() => setShowSplash(false), 1500);
@@ -237,6 +280,10 @@ export default function App() {
             return next;
           });
         }
+        if (Array.isArray(shared.works)) {
+          setMasterWorks(shared.works);
+          localStorage.setItem('ustagoo_works', JSON.stringify(shared.works));
+        }
       } catch {
         // Shared data remains unavailable until the API is reachable.
       }
@@ -279,6 +326,57 @@ export default function App() {
     } catch {
       showToast('Umumiy ro‘yxat serveriga ulanib bo‘lmadi.');
     }
+  };
+
+  const uploadWorkImage = async (event, side) => {
+    try {
+      const dataUrl = await compressImage(event.target.files?.[0]);
+      if (!dataUrl) return;
+      setWorkDraft((prev) => ({ ...prev, [side]: dataUrl }));
+      showToast(side === 'before' ? 'Oldin rasmi yuklandi.' : 'Keyin rasmi yuklandi.');
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      event.target.value = '';
+    }
+  };
+
+  const saveMasterWork = () => {
+    if (!workDraft.title.trim()) {
+      showToast('Ish nomini kiriting.');
+      return;
+    }
+    if (!workDraft.before || !workDraft.after) {
+      showToast('Oldin va keyin rasmlarini yuklang.');
+      return;
+    }
+    const work = {
+      id: `work-${tgUser?.id || Date.now()}-${Date.now()}`,
+      title: workDraft.title.trim(),
+      categoryName: userProfile?.categoryName || selectedMasterCategory || 'Usta ishi',
+      masterName: userProfile?.fullName || profileDraft.fullName || 'Usta',
+      masterId: `m-${tgUser?.id || ''}`,
+      rating: 10,
+      date: new Date().toLocaleDateString('uz-UZ'),
+      review: '',
+      before: workDraft.before,
+      after: workDraft.after,
+    };
+    const next = [work, ...masterWorks];
+    setMasterWorks(next);
+    localStorage.setItem('ustagoo_works', JSON.stringify(next));
+    void postSharedProvider('/api/works', { work });
+    setWorkDraft({ title: '', before: '', after: '' });
+    showToast('Ish rasmi galereyaga qo‘shildi.');
+  };
+
+  const deleteMasterWork = (workId) => {
+    const next = masterWorks.filter((work) => work.id !== workId);
+    setMasterWorks(next);
+    localStorage.setItem('ustagoo_works', JSON.stringify(next));
+    void postSharedProvider('/api/works/delete', { workId });
+    if (selectedWork?.id === workId) setSelectedWork(null);
+    showToast('Ish rasmlari o‘chirildi.');
   };
 
   const saveProfileDetails = () => {
@@ -384,6 +482,7 @@ export default function App() {
       'ustagoo_favorites',
       'ustagoo_addresses',
       'ustagoo_notifications',
+      'ustagoo_works',
     ].forEach((key) => localStorage.removeItem(key));
     setRole(null);
     setUserProfile(null);
@@ -908,11 +1007,11 @@ export default function App() {
         {activeTab === 'works' && (
           <section className="screenSection" style={styles.list}>
             <h2 style={styles.sectionTitle}>Ustalar bajargan ishlar</h2>
-            {MASTER_WORKS.length === 0 ? (
+            {masterWorks.length === 0 ? (
               <div style={styles.emptyBox}>Hali bajarilgan ishlar qo‘shilmagan.</div>
             ) : (
               <div style={styles.worksGrid}>
-                {MASTER_WORKS.map((work) => (
+                {masterWorks.map((work) => (
                   <button
                     key={work.id}
                     type="button"
@@ -958,6 +1057,15 @@ export default function App() {
                     <span style={styles.afterLabel}>Keyin</span>
                   </div>
                   <p style={{ ...styles.muted, marginTop: 10 }}>“{selectedWork.review}”</p>
+                  {role === 'master' && selectedWork.masterId === `m-${tgUser?.id || ''}` && (
+                    <button
+                      type="button"
+                      onClick={() => deleteMasterWork(selectedWork.id)}
+                      style={{ ...styles.dangerBtn, width: '100%', marginTop: 12 }}
+                    >
+                      Bu ishni o‘chirish
+                    </button>
+                  )}
                 </div>
               </div>
             )}
@@ -1216,6 +1324,63 @@ export default function App() {
                 </div>
               )}
             </div>
+
+            {role === 'master' && (
+              <div style={styles.card}>
+                <h3 style={styles.profileSectionTitle}>Ish rasmlarini qo‘shish</h3>
+                <p style={styles.muted}>
+                  Ishning oldin va keyin holatidagi 2 ta rasmini yuklang.
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+                  <input
+                    type="text"
+                    placeholder="Ish nomi (masalan: Vanna xonasini ta'mirlash)"
+                    value={workDraft.title}
+                    onChange={(e) =>
+                      setWorkDraft((prev) => ({ ...prev, title: e.target.value }))
+                    }
+                    style={styles.input}
+                  />
+                  <div style={styles.workUploadGrid}>
+                    <label style={styles.workUploadBox}>
+                      {workDraft.before ? (
+                        <img src={workDraft.before} alt="Oldin" style={styles.workUploadPreview}/>
+                      ) : (
+                        <>
+                          <span style={{ fontSize: 22 }}>+</span>
+                          <strong>Oldin</strong>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(event) => uploadWorkImage(event, 'before')}
+                        style={{ display: 'none' }}
+                      />
+                    </label>
+                    <label style={styles.workUploadBox}>
+                      {workDraft.after ? (
+                        <img src={workDraft.after} alt="Keyin" style={styles.workUploadPreview}/>
+                      ) : (
+                        <>
+                          <span style={{ fontSize: 22 }}>+</span>
+                          <strong>Keyin</strong>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(event) => uploadWorkImage(event, 'after')}
+                        style={{ display: 'none' }}
+                      />
+                    </label>
+                  </div>
+                  <button type="button" onClick={saveMasterWork} style={styles.primaryBtn}>
+                    Ishni Ishlar bo‘limiga qo‘shish
+                  </button>
+                </div>
+              </div>
+            )}
 
             {role === 'client' && (
               <div style={styles.card}>
@@ -2122,6 +2287,30 @@ const styles = {
     fontWeight: 700,
   },
   workCardBody: { padding: 9 },
+  workUploadGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    gap: 8,
+  },
+  workUploadBox: {
+    height: 120,
+    border: '1px dashed #93c5fd',
+    borderRadius: 12,
+    background: '#eff6ff',
+    color: '#2563eb',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    cursor: 'pointer',
+    overflow: 'hidden',
+  },
+  workUploadPreview: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+  },
   workMeta: {
     marginTop: 7,
     display: 'flex',
