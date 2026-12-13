@@ -114,6 +114,53 @@ function compressImage(file) {
   });
 }
 
+function WorkUploadForm({ workDraft, setWorkDraft, uploadWorkImage, saveMasterWork }) {
+  return (
+    <div style={styles.card}>
+      <h3 style={styles.profileSectionTitle}>Ish rasmlarini qo‘shish</h3>
+      <p style={styles.muted}>Ishning oldin va keyin holatidagi 2 ta rasmini yuklang.</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+        <input
+          type="text"
+          placeholder="Ish nomi (masalan: Vanna xonasini ta'mirlash)"
+          value={workDraft.title}
+          onChange={(event) =>
+            setWorkDraft((prev) => ({ ...prev, title: event.target.value }))
+          }
+          style={styles.input}
+        />
+        <div style={styles.workUploadGrid}>
+          {['before', 'after'].map((side) => (
+            <label key={side} style={styles.workUploadBox}>
+              {workDraft[side] ? (
+                <img
+                  src={workDraft[side]}
+                  alt={side === 'before' ? 'Oldin' : 'Keyin'}
+                  style={styles.workUploadPreview}
+                />
+              ) : (
+                <>
+                  <span style={{ fontSize: 22 }}>+</span>
+                  <strong>{side === 'before' ? 'Oldin' : 'Keyin'}</strong>
+                </>
+              )}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(event) => uploadWorkImage(event, side)}
+                style={{ display: 'none' }}
+              />
+            </label>
+          ))}
+        </div>
+        <button type="button" onClick={saveMasterWork} style={styles.primaryBtn}>
+          Ishni Ishlar bo‘limiga qo‘shish
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [tgUser, setTgUser] = useState(null);
   const [showSplash, setShowSplash] = useState(true);
@@ -1007,6 +1054,14 @@ export default function App() {
         {activeTab === 'works' && (
           <section className="screenSection" style={styles.list}>
             <h2 style={styles.sectionTitle}>Ustalar bajargan ishlar</h2>
+            {role === 'master' && (
+              <WorkUploadForm
+                workDraft={workDraft}
+                setWorkDraft={setWorkDraft}
+                uploadWorkImage={uploadWorkImage}
+                saveMasterWork={saveMasterWork}
+              />
+            )}
             {masterWorks.length === 0 ? (
               <div style={styles.emptyBox}>Hali bajarilgan ishlar qo‘shilmagan.</div>
             ) : (
@@ -1326,60 +1381,12 @@ export default function App() {
             </div>
 
             {role === 'master' && (
-              <div style={styles.card}>
-                <h3 style={styles.profileSectionTitle}>Ish rasmlarini qo‘shish</h3>
-                <p style={styles.muted}>
-                  Ishning oldin va keyin holatidagi 2 ta rasmini yuklang.
-                </p>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
-                  <input
-                    type="text"
-                    placeholder="Ish nomi (masalan: Vanna xonasini ta'mirlash)"
-                    value={workDraft.title}
-                    onChange={(e) =>
-                      setWorkDraft((prev) => ({ ...prev, title: e.target.value }))
-                    }
-                    style={styles.input}
-                  />
-                  <div style={styles.workUploadGrid}>
-                    <label style={styles.workUploadBox}>
-                      {workDraft.before ? (
-                        <img src={workDraft.before} alt="Oldin" style={styles.workUploadPreview}/>
-                      ) : (
-                        <>
-                          <span style={{ fontSize: 22 }}>+</span>
-                          <strong>Oldin</strong>
-                        </>
-                      )}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(event) => uploadWorkImage(event, 'before')}
-                        style={{ display: 'none' }}
-                      />
-                    </label>
-                    <label style={styles.workUploadBox}>
-                      {workDraft.after ? (
-                        <img src={workDraft.after} alt="Keyin" style={styles.workUploadPreview}/>
-                      ) : (
-                        <>
-                          <span style={{ fontSize: 22 }}>+</span>
-                          <strong>Keyin</strong>
-                        </>
-                      )}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(event) => uploadWorkImage(event, 'after')}
-                        style={{ display: 'none' }}
-                      />
-                    </label>
-                  </div>
-                  <button type="button" onClick={saveMasterWork} style={styles.primaryBtn}>
-                    Ishni Ishlar bo‘limiga qo‘shish
-                  </button>
-                </div>
-              </div>
+              <WorkUploadForm
+                workDraft={workDraft}
+                setWorkDraft={setWorkDraft}
+                uploadWorkImage={uploadWorkImage}
+                saveMasterWork={saveMasterWork}
+              />
             )}
 
             {role === 'client' && (
