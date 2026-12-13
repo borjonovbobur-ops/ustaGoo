@@ -43,14 +43,18 @@ textarea {
   }
 }
 
-@keyframes uTextUp {
+@keyframes splashLetterIn {
   0% {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(18px) scale(0.72);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.08);
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -59,7 +63,17 @@ textarea {
 }
 
 .splash-text {
-  animation: uTextUp 0.6s ease-out 0.2s both;
+  display: flex;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.splash-letter {
+  display: inline-block;
+  opacity: 0;
+  animation: splashLetterIn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation-delay: calc(0.12s + var(--letter-index) * 0.13s);
 }
 
 @keyframes screenEnter {

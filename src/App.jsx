@@ -587,9 +587,20 @@ export default function App() {
             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
           </svg>
         </div>
-        <div className="splash-text" style={{ fontSize: 34, fontWeight: 800, letterSpacing: -0.5 }}>
-          <span style={{ color: '#ffffff' }}>Usta</span>
-          <span style={{ color: '#f58a1f' }}>Goo</span>
+        <div className="splash-text" aria-label="UstaGoo">
+          {'UstaGoo'.split('').map((letter, index) => (
+            <span
+              key={index}
+              className="splash-letter"
+              style={{
+                color: index < 4 ? '#ffffff' : '#f58a1f',
+                '--letter-index': index,
+              }}
+              aria-hidden="true"
+            >
+              {letter}
+            </span>
+          ))}
         </div>
       </div>
     );
