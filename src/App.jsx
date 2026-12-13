@@ -1322,7 +1322,7 @@ export default function App() {
                       </span>
                     </div>
 
-                    <div style={{ fontSize: 13, marginTop: 8, color: '#374151' }}>
+                    <div style={{ fontSize: 13, marginTop: 8, color: '#c4d0dc' }}>
                       <div>Manzil: {ord.address}</div>
                       <div>Kelish sanasi: {ord.arrivalDate}</div>
                       <div>
@@ -1339,13 +1339,13 @@ export default function App() {
                               Usta telefoni: {ord.providerPhone}
                             </a>
                           )}
-                          <div style={{ fontSize: 11, color: '#059669' }}>
+                          <div style={{ fontSize: 11, color: '#6ee7b7' }}>
                             Hisobot va chek @UstaGooHisobot ga yuborildi
                           </div>
                         </>
                       )}
                       {role === 'master' && (
-                        <div style={{ color: '#059669', marginTop: 4 }}>
+                        <div style={{ color: '#6ee7b7', marginTop: 4 }}>
                           Kartangizga (**** {savedCardLast4 || ord.masterCardLast4}) tushadigan sof:{' '}
                           {formatSum(comm.net)} (Komissiya {comm.ratePercent}%: {formatSum(comm.commission)})
                         </div>
@@ -1694,8 +1694,8 @@ export default function App() {
               ))}
             </div>
 
-            <div style={{ ...styles.card, borderColor: '#fecaca' }}>
-              <h3 style={{ ...styles.profileSectionTitle, color: '#b91c1c' }}>
+            <div style={{ ...styles.card, borderColor: '#713c4c' }}>
+              <h3 style={{ ...styles.profileSectionTitle, color: '#fca5a5' }}>
                 <Trash2 size={16} /> {t('Hisobni o‘chirish', 'Удалить аккаунт')}
               </h3>
               <p style={styles.muted}>
@@ -2376,8 +2376,8 @@ const styles = {
   },
   searchClear: {
     border: 'none',
-    background: '#f3f4f6',
-    color: '#64748b',
+    background: '#34495f',
+    color: '#d1dbe6',
     borderRadius: '50%',
     width: 28,
     height: 28,
@@ -2439,11 +2439,11 @@ const styles = {
   chipActive: { background: '#f58a1f', color: '#fff', borderColor: '#f58a1f' },
   list: { display: 'flex', flexDirection: 'column', gap: 12 },
   card: {
-    background: '#fff',
+    background: '#213247',
     borderRadius: 14,
     padding: 14,
-    border: '1px solid #e5e7eb',
-    color: '#111827',
+    border: '1px solid #34495f',
+    color: '#f8fafc',
   },
   masterCard: {
     background: '#1d2c3b',
@@ -2548,31 +2548,31 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    borderBottom: '1px solid #f3f4f6',
+    borderBottom: '1px solid #34495f',
     fontSize: 13,
   },
   iconDangerBtn: {
     border: 'none',
-    background: '#fee2e2',
-    color: '#dc2626',
+    background: '#482a35',
+    color: '#fca5a5',
     borderRadius: 8,
     padding: 6,
     cursor: 'pointer',
   },
   statsGrid: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 },
   statBox: {
-    background: '#f8fafc',
-    border: '1px solid #e2e8f0',
+    background: '#26394c',
+    border: '1px solid #3b5066',
     borderRadius: 10,
     padding: 10,
-    color: '#111827',
+    color: '#f8fafc',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     gap: 2,
   },
   reviewBox: {
-    borderTop: '1px solid #f3f4f6',
+    borderTop: '1px solid #34495f',
     paddingTop: 8,
     marginTop: 8,
   },
@@ -2582,16 +2582,16 @@ const styles = {
     gap: 3,
     fontSize: 11,
     fontWeight: 600,
-    color: '#059669',
-    background: '#ecfdf5',
+    color: '#6ee7b7',
+    background: '#123b38',
     padding: '2px 6px',
     borderRadius: 999,
   },
   newBadge: {
     fontSize: 11,
     fontWeight: 600,
-    color: '#d97706',
-    background: '#fef3c7',
+    color: '#fbbf24',
+    background: '#493719',
     padding: '2px 6px',
     borderRadius: 999,
   },
@@ -2645,7 +2645,7 @@ const styles = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: 3,
-    color: '#b45309',
+    color: '#fbbf24',
     fontWeight: 700,
   },
   reviewModalOverlay: {
@@ -2661,8 +2661,9 @@ const styles = {
   reviewModal: {
     width: '100%',
     maxWidth: 420,
-    background: '#fff',
-    color: '#111827',
+    background: '#213247',
+    color: '#f8fafc',
+    border: '1px solid #34495f',
     borderRadius: 18,
     padding: 20,
     boxShadow: '0 20px 50px rgba(15, 23, 42, .22)',
@@ -2687,7 +2688,7 @@ const styles = {
   selectedRatingLabel: {
     display: 'block',
     textAlign: 'center',
-    color: '#b45309',
+    color: '#fbbf24',
     marginTop: 4,
   },
   masterDetailIdentity: { display: 'flex', alignItems: 'center', gap: 10 },
@@ -2713,7 +2714,7 @@ const styles = {
     marginTop: 12,
     fontSize: 13,
     lineHeight: 1.5,
-    color: '#374151',
+    color: '#c4d0dc',
   },
   masterDetailRating: {
     display: 'flex',
@@ -2729,8 +2730,8 @@ const styles = {
     marginTop: 14,
     padding: 10,
     borderRadius: 10,
-    background: '#f8fafc',
-    color: '#111827',
+    background: '#26394c',
+    color: '#f8fafc',
     fontSize: 13,
     fontWeight: 600,
   },
@@ -2745,9 +2746,9 @@ const styles = {
     gap: 8,
   },
   masterDetailWork: {
-    border: '1px solid #e5e7eb',
-    background: '#fff',
-    color: '#111827',
+    border: '1px solid #3b5066',
+    background: '#26394c',
+    color: '#f8fafc',
     borderRadius: 10,
     overflow: 'hidden',
     textAlign: 'left',
@@ -2762,30 +2763,30 @@ const styles = {
     marginTop: 12,
     padding: 10,
     borderRadius: 10,
-    background: '#eff6ff',
-    color: '#2563eb',
+    background: '#1e3a56',
+    color: '#93c5fd',
     fontSize: 13,
   },
   masterPhoneLink: {
-    color: '#1d4ed8',
+    color: '#93c5fd',
     fontWeight: 700,
     textDecoration: 'none',
   },
   orderPhoneLink: {
     display: 'block',
-    color: '#2563eb',
+    color: '#93c5fd',
     fontWeight: 600,
     marginTop: 4,
     textDecoration: 'none',
   },
-  muted: { fontSize: 12, color: '#6b7280', marginTop: 2 },
+  muted: { fontSize: 12, color: '#a8b5c3', marginTop: 2 },
   cardBottom: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 12,
     paddingTop: 10,
-    borderTop: '1px solid #f3f4f6',
+    borderTop: '1px solid #34495f',
   },
   price: { fontSize: 15, fontWeight: 700 },
   primaryBtn: {
@@ -2814,8 +2815,8 @@ const styles = {
     gap: 6,
     fontSize: 12,
     fontWeight: 600,
-    color: '#2563eb',
-    background: '#eff6ff',
+    color: '#93c5fd',
+    background: '#1e3a56',
     padding: '4px 10px',
     borderRadius: 8,
     marginBottom: 8,
@@ -2826,10 +2827,10 @@ const styles = {
     gap: 10,
   },
   workCard: {
-    border: '1px solid #e5e7eb',
+    border: '1px solid #34495f',
     borderRadius: 14,
-    background: '#fff',
-    color: '#111827',
+    background: '#213247',
+    color: '#f8fafc',
     overflow: 'hidden',
     padding: 0,
     textAlign: 'left',
@@ -2867,10 +2868,10 @@ const styles = {
   },
   workUploadBox: {
     height: 120,
-    border: '1px dashed #93c5fd',
+    border: '1px dashed #5b8ab7',
     borderRadius: 12,
-    background: '#eff6ff',
-    color: '#2563eb',
+    background: '#1e3a56',
+    color: '#93c5fd',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
@@ -2890,7 +2891,7 @@ const styles = {
     flexDirection: 'column',
     gap: 3,
     fontSize: 10,
-    color: '#6b7280',
+    color: '#a8b5c3',
   },
   workModalOverlay: {
     position: 'fixed',
@@ -2906,8 +2907,9 @@ const styles = {
     maxWidth: 480,
     maxHeight: '88vh',
     overflowY: 'auto',
-    background: '#fff',
-    color: '#111827',
+    background: '#213247',
+    color: '#f8fafc',
+    border: '1px solid #34495f',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 16,
@@ -2920,7 +2922,8 @@ const styles = {
   },
   closeIcon: {
     border: 'none',
-    background: '#f3f4f6',
+    background: '#34495f',
+    color: '#f8fafc',
     borderRadius: '50%',
     width: 32,
     height: 32,
@@ -2937,43 +2940,43 @@ const styles = {
   },
   compareImage: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
   emptyBox: {
-    background: '#fff',
+    background: '#213247',
     padding: 24,
     borderRadius: 14,
     textAlign: 'center',
-    color: '#6b7280',
+    color: '#a8b5c3',
     fontSize: 14,
   },
   emptyOrderBox: {
-    background: '#fff',
-    border: '1px solid #e5e7eb',
+    background: '#213247',
+    border: '1px solid #34495f',
     borderRadius: 16,
     padding: '26px 16px',
     textAlign: 'center',
-    color: '#111827',
+    color: '#f8fafc',
   },
   emptyIllustration: { fontSize: 42, marginBottom: 8 },
   guideCard: {
-    background: '#fff',
+    background: '#213247',
     borderRadius: 16,
-    border: '1px solid #e5e7eb',
+    border: '1px solid #34495f',
     padding: 12,
-    color: '#111827',
+    color: '#f8fafc',
   },
   guideStep: {
     width: '100%',
     display: 'flex',
     alignItems: 'center',
     gap: 10,
-    border: '1px solid #eef2f7',
-    background: '#f8fafc',
-    color: '#111827',
+    border: '1px solid #3b5066',
+    background: '#26394c',
+    color: '#f8fafc',
     borderRadius: 12,
     padding: 10,
     marginTop: 8,
     textAlign: 'left',
   },
-  guideStepActive: { borderColor: '#93c5fd', background: '#eff6ff' },
+  guideStepActive: { borderColor: '#5b8ab7', background: '#1e3a56' },
   guideNumber: {
     width: 30,
     height: 30,
@@ -2992,9 +2995,9 @@ const styles = {
     borderRadius: 999,
     height: 'fit-content',
     background:
-      status === 'active' ? '#eff6ff' : status === 'completed' ? '#ecfdf5' : '#fef2f2',
+      status === 'active' ? '#1e3a56' : status === 'completed' ? '#123b38' : '#482a35',
     color:
-      status === 'active' ? '#2563eb' : status === 'completed' ? '#059669' : '#dc2626',
+      status === 'active' ? '#93c5fd' : status === 'completed' ? '#6ee7b7' : '#fca5a5',
   }),
   actionRow: { display: 'flex', gap: 8, marginTop: 12 },
   successBtn: {
@@ -3010,9 +3013,9 @@ const styles = {
   },
   dangerBtn: {
     flex: 1,
-    background: '#fef2f2',
-    color: '#dc2626',
-    border: '1px solid #fecaca',
+    background: '#482a35',
+    color: '#fca5a5',
+    border: '1px solid #713c4c',
     borderRadius: 10,
     padding: '8px 10px',
     fontSize: 12,
@@ -3020,13 +3023,13 @@ const styles = {
     cursor: 'pointer',
   },
   ruleList: { paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6 },
-  ruleItem: { fontSize: 13, color: '#374151', lineHeight: 1.45 },
+  ruleItem: { fontSize: 13, color: '#c4d0dc', lineHeight: 1.45 },
   ruleHeader: {
     width: '100%',
     minHeight: 58,
     border: 'none',
-    background: '#fff',
-    color: '#111827',
+    background: '#26394c',
+    color: '#f8fafc',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -3037,8 +3040,8 @@ const styles = {
     width: 30,
     height: 30,
     borderRadius: 9,
-    background: '#eff6ff',
-    color: '#2563eb',
+    background: '#1e3a56',
+    color: '#93c5fd',
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -3050,7 +3053,9 @@ const styles = {
   input: {
     padding: '10px 12px',
     borderRadius: 10,
-    border: '1px solid #d1d5db',
+    border: '1px solid #40556b',
+    background: '#26394c',
+    color: '#f8fafc',
     fontSize: 13,
   },
   skeletonPage: { display: 'flex', flexDirection: 'column' },
@@ -3058,25 +3063,25 @@ const styles = {
     width: '55%',
     height: 32,
     borderRadius: 9,
-    background: '#dbe3ef',
+    background: '#34495f',
   },
   skeletonCircle: {
     width: 42,
     height: 42,
     borderRadius: '50%',
-    background: '#e2e8f0',
+    background: '#34495f',
   },
   skeletonLineLong: {
     height: 12,
     width: '72%',
     borderRadius: 999,
-    background: '#e2e8f0',
+    background: '#34495f',
   },
   skeletonLine: {
     height: 10,
     width: '48%',
     borderRadius: 999,
-    background: '#e2e8f0',
+    background: '#34495f',
     marginTop: 8,
   },
   nav: {

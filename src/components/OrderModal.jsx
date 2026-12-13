@@ -119,13 +119,13 @@ export default function OrderModal({ target, mode, onClose, onConfirm }) {
             </div>
             <div style={styles.sumRow}>
               <span>Hozir to‘lanadigan zakalat (40%):</span>
-              <strong style={{ color: '#2563eb' }}>{formatSum(zakalat)}</strong>
+              <strong style={{ color: '#60a5fa' }}>{formatSum(zakalat)}</strong>
             </div>
             <div style={styles.sumRow}>
               <span>Ish tugagach (60%):</span>
               <span>{formatSum(remaining)}</span>
             </div>
-            <div style={{ ...styles.sumRow, marginTop: 6, color: '#059669' }}>
+            <div style={{ ...styles.sumRow, marginTop: 6, color: '#6ee7b7' }}>
               <span style={styles.labelRow}>
                 <Calendar size={14} /> Kelish sanasi (navbat bo‘yicha):
               </span>
@@ -154,7 +154,7 @@ export default function OrderModal({ target, mode, onClose, onConfirm }) {
               required
             />
             {receiptName && (
-              <span style={{ fontSize: 12, color: '#059669' }}>
+              <span style={{ fontSize: 12, color: '#6ee7b7' }}>
                 Yuklandi: {receiptName}
               </span>
             )}
@@ -182,7 +182,9 @@ const styles = {
   modal: {
     width: '100%',
     maxWidth: 480,
-    background: '#fff',
+    background: '#213247',
+    color: '#f8fafc',
+    border: '1px solid #34495f',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
@@ -196,19 +198,20 @@ const styles = {
     marginBottom: 16,
   },
   title: { fontSize: 18, fontWeight: 700 },
-  sub: { fontSize: 13, color: '#6b7280', marginTop: 2 },
+  sub: { fontSize: 13, color: '#a8b5c3', marginTop: 2 },
   phoneLink: {
     display: 'inline-flex',
     alignItems: 'center',
     gap: 5,
     marginTop: 6,
-    color: '#2563eb',
+    color: '#93c5fd',
     fontSize: 13,
     fontWeight: 600,
     textDecoration: 'none',
   },
   closeBtn: {
-    background: '#f3f4f6',
+    background: '#34495f',
+    color: '#f8fafc',
     border: 'none',
     borderRadius: 999,
     padding: 6,
@@ -220,7 +223,9 @@ const styles = {
   input: {
     padding: '10px 12px',
     borderRadius: 10,
-    border: '1px solid #d1d5db',
+    border: '1px solid #40556b',
+    background: '#26394c',
+    color: '#f8fafc',
     fontSize: 14,
   },
   payRow: { display: 'flex', gap: 8 },
@@ -228,18 +233,19 @@ const styles = {
     flex: 1,
     padding: '10px',
     borderRadius: 10,
-    border: '1px solid #d1d5db',
-    background: '#fff',
+    border: '1px solid #40556b',
+    background: '#26394c',
+    color: '#e2e8f0',
     fontWeight: 600,
     cursor: 'pointer',
   },
   payBtnActive: {
-    background: '#eff6ff',
-    borderColor: '#2563eb',
-    color: '#2563eb',
+    background: '#1e3a56',
+    borderColor: '#5b8ab7',
+    color: '#93c5fd',
   },
   summary: {
-    background: '#f9fafb',
+    background: '#26394c',
     borderRadius: 12,
     padding: 12,
     display: 'flex',
@@ -248,7 +254,7 @@ const styles = {
     fontSize: 13,
   },
   cardNotice: {
-    color: '#64748b',
+    color: '#a8b5c3',
     fontSize: 11,
     lineHeight: 1.4,
     marginTop: 2,

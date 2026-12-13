@@ -1,9 +1,10 @@
 :root {
+  color-scheme: dark;
   --bg: #182535;
-  --surface: #ffffff;
-  --text: #111827;
-  --muted: #6b7280;
-  --border: #e5e7eb;
+  --surface: #213247;
+  --text: #f8fafc;
+  --muted: #a8b5c3;
+  --border: #34495f;
   --primary: #2563eb;
   --primary-soft: #eff6ff;
   --success: #059669;
@@ -161,6 +162,33 @@ input,
 select,
 textarea {
   font-family: inherit;
+}
+
+input,
+select,
+textarea {
+  color-scheme: dark;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8fa0b2;
+  opacity: 1;
+}
+
+select option {
+  color: #f8fafc;
+  background: #213247;
+}
+
+input::file-selector-button {
+  margin-right: 8px;
+  padding: 6px 10px;
+  border: 1px solid #40556b;
+  border-radius: 7px;
+  color: #e2e8f0;
+  background: #34495f;
+  cursor: pointer;
 }
 
 @keyframes splashEntrance {
@@ -421,7 +449,7 @@ button:active {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(120deg, transparent 35%, rgba(255,255,255,.24) 50%, transparent 65%);
+  background: linear-gradient(120deg, transparent 35%, rgba(117, 184, 232, .13) 50%, transparent 65%);
   transform: translateX(-120%);
   transition: transform 0.55s ease;
   pointer-events: none;
@@ -435,15 +463,15 @@ button:active {
 .skeletonCircle,
 .skeletonLine,
 .skeletonLineLong {
-  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background: linear-gradient(90deg, #26394c 25%, #34495f 50%, #26394c 75%);
   background-size: 220px 100%;
   animation: shimmer 1.15s infinite linear;
 }
 
 .guideStep:hover,
 .ruleHeader:hover {
-  border-color: #93c5fd;
-  background: #f8fbff;
+  border-color: #5b8ab7;
+  background: #2b4056;
 }
 
 @media (hover: none) {

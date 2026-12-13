@@ -125,7 +125,7 @@ export default function RoleSelectScreen({ onSelectRole, tgUser, lang = 'uz' }) 
             <label style={styles.fieldLabel}>
               {t('Telefon raqami', 'Номер телефона')}
               <div style={styles.inputWithIcon}>
-                <Phone size={15} color="#6b7280" />
+                <Phone size={15} color="#a8b5c3" />
                 <input
                   type="tel"
                   placeholder="+998 90 123 45 67"
@@ -210,7 +210,7 @@ export default function RoleSelectScreen({ onSelectRole, tgUser, lang = 'uz' }) 
             <label style={styles.fieldLabel}>
               {t('Telefon raqami', 'Номер телефона')}
               <div style={styles.inputWithIcon}>
-                <Phone size={15} color="#6b7280" />
+                <Phone size={15} color="#a8b5c3" />
                 <input
                   type="tel"
                   placeholder="+998 90 412 88 15"
@@ -475,7 +475,8 @@ export default function RoleSelectScreen({ onSelectRole, tgUser, lang = 'uz' }) 
 const styles = {
   page: {
     minHeight: '100vh',
-    background: '#f4f6f9',
+    background: '#182535',
+    color: '#f8fafc',
     padding: 14,
   },
   stack: {
@@ -486,10 +487,11 @@ const styles = {
     gap: 12,
   },
   sectionCard: {
-    background: '#fff',
+    background: '#213247',
     borderRadius: 16,
     padding: 16,
-    border: '1px solid #e5e7eb',
+    border: '1px solid #34495f',
+    color: '#f8fafc',
     display: 'flex',
     flexDirection: 'column',
     gap: 10,
@@ -504,31 +506,33 @@ const styles = {
     borderRadius: 999,
   },
   greenPill: {
-    background: '#ecfdf5',
-    color: '#059669',
+    background: '#123b38',
+    color: '#6ee7b7',
     fontSize: 12,
     fontWeight: 600,
     padding: '4px 10px',
     borderRadius: 999,
   },
   pageTitle: { fontSize: 19, fontWeight: 800 },
-  muted: { fontSize: 13, color: '#6b7280', lineHeight: 1.45 },
+  muted: { fontSize: 13, color: '#a8b5c3', lineHeight: 1.45 },
   cardHeader: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 },
   cardHeaderBetween: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
   tag: {
     fontSize: 11,
     fontWeight: 600,
-    color: '#059669',
-    background: '#ecfdf5',
+    color: '#6ee7b7',
+    background: '#123b38',
     padding: '3px 8px',
     borderRadius: 999,
   },
   fieldLabel: { display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12, fontWeight: 600 },
-  hint: { fontSize: 11, color: '#6b7280', fontWeight: 400 },
+  hint: { fontSize: 11, color: '#a8b5c3', fontWeight: 400 },
   input: {
     padding: '10px 12px',
     borderRadius: 10,
-    border: '1px solid #d1d5db',
+    border: '1px solid #40556b',
+    background: '#26394c',
+    color: '#f8fafc',
     fontSize: 14,
     width: '100%',
   },
@@ -538,10 +542,18 @@ const styles = {
     gap: 8,
     padding: '0 12px',
     borderRadius: 10,
-    border: '1px solid #d1d5db',
-    background: '#fff',
+    border: '1px solid #40556b',
+    background: '#26394c',
   },
-  bareInput: { border: 'none', outline: 'none', padding: '10px 0', fontSize: 14, width: '100%' },
+  bareInput: {
+    border: 'none',
+    outline: 'none',
+    padding: '10px 0',
+    fontSize: 14,
+    width: '100%',
+    background: 'transparent',
+    color: '#f8fafc',
+  },
   bankCard: {
     background: 'linear-gradient(135deg, #065f46 0%, #059669 100%)',
     color: '#fff',
@@ -563,8 +575,8 @@ const styles = {
   bankBottom: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' },
   twoCols: { display: 'flex', gap: 10 },
   infoBox: {
-    background: '#ecfdf5',
-    color: '#065f46',
+    background: '#123b38',
+    color: '#a7f3d0',
     borderRadius: 10,
     padding: 10,
     fontSize: 12,
@@ -588,7 +600,7 @@ const styles = {
   backBtn: {
     background: 'none',
     border: 'none',
-    color: '#6b7280',
+    color: '#a8b5c3',
     fontSize: 13,
     padding: 6,
     cursor: 'pointer',
