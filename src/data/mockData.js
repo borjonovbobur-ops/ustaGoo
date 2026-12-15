@@ -33,7 +33,7 @@ export const RULES_SECTIONS = [
     title: '1. Zakalat va to‘lov tartibi',
     items: [
       'Buyurtma tasdiqlanganda ish narxining 40% qismi zakalat sifatida (Click yoki Payme orqali) to‘lanadi.',
-      'Ish tugagach qolgan 60% to‘lanadi va mijoz ustaga 1 dan 10 gacha baho beradi.',
+      'Ish tugagach qolgan 60% to‘lanadi va mijoz ustaga 1 dan 5 gacha baho beradi.',
       'Karta egasi ism-familiyasi usta bilan mos kelishi shart, aks holda karta qabul qilinmaydi.',
     ],
   },
@@ -46,9 +46,9 @@ export const RULES_SECTIONS = [
     ],
   },
   {
-    title: '3. Reyting tizimi (1–10)',
+    title: '3. Reyting tizimi (1–5)',
     items: [
-      'Har bir yo‘nalish alohida baholanadi. 1–4 ball admin tekshiruviga yuboriladi.',
+      'Har bir yo‘nalish alohida baholanadi. 1–2 ball admin tekshiruviga yuboriladi.',
       'Kamida 5 ta baho yig‘ilganda o‘rtacha baho 4 yoki undan past bo‘lsa, o‘sha yo‘nalish ~30 kunga vaqtincha yopiladi.',
       'Yangi usta "yangi" belgisi bilan boshlanadi.',
     ],

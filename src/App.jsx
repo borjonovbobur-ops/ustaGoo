@@ -64,6 +64,45 @@ function sortMasters(masters) {
   });
 }
 
+function getOrdersStorageKey(telegramId) {
+  return `ustagoo_orders_${telegramId || 'guest'}`;
+}
+
+function getSessionStorageKey(telegramId) {
+  return `ustagoo_session_${telegramId || 'guest'}`;
+}
+
+function getTelegramUser() {
+  const telegramUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+  if (telegramUser?.id) return telegramUser;
+
+  const initData = window.Telegram?.WebApp?.initData;
+  if (typeof initData !== 'string' || !initData) return null;
+
+  try {
+    const user = JSON.parse(new URLSearchParams(initData).get('user') || '{}');
+    return Number.isSafeInteger(Number(user.id)) ? { ...user, id: Number(user.id) } : null;
+  } catch {
+    return null;
+  }
+}
+
+function getSharedApiUrl() {
+  const apiUrl = (
+    import.meta.env.VITE_API_URL ||
+    window.USTAGOO_API_URL ||
+    new URLSearchParams(window.location.search).get('api') ||
+    localStorage.getItem('ustagoo_api_url') ||
+    ''
+  ).trim().replace(/\/$/, '');
+  if (apiUrl) {
+    try {
+      localStorage.setItem('ustagoo_api_url', apiUrl);
+    } catch {}
+  }
+  return apiUrl;
+}
+
 function CountUp({ value }) {
   const [display, setDisplay] = useState(0);
   useEffect(() => {
@@ -85,10 +124,10 @@ function CountUp({ value }) {
 }
 
 function RatingStars({ value = 0, size = 11, onRate }) {
-  const score = Math.max(0, Math.min(10, Math.round(Number(value) || 0)));
+  const score = Math.max(0, Math.min(5, Math.round(Number(value) || 0)));
   const stars = (
     <>
-      {Array.from({ length: 10 }, (_, index) => (
+      {Array.from({ length: 5 }, (_, index) => (
         <Star
           key={index}
           size={size}
@@ -111,7 +150,7 @@ function RatingStars({ value = 0, size = 11, onRate }) {
     );
   }
   return (
-    <span style={styles.ratingStars} aria-label={`${Number(value || 0).toFixed(1)} / 10`}>
+    <span style={styles.ratingStars} aria-label={`${Number(value || 0).toFixed(1)} / 5`}>
       {stars}
     </span>
   );
@@ -196,18 +235,22 @@ function WorkUploadForm({ workDraft, setWorkDraft, uploadWorkImage, saveMasterWo
 }
 
 export default function App() {
-  const [tgUser, setTgUser] = useState(null);
+  const [tgUser, setTgUser] = useState(
+    () => getTelegramUser()
+  );
   const [showSplash, setShowSplash] = useState(true);
   const [role, setRole] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('ustagoo_session') || '{}').role || null;
+      const telegramId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+      return JSON.parse(localStorage.getItem(getSessionStorageKey(telegramId)) || '{}').role || null;
     } catch {
       return null;
     }
   });
   const [userProfile, setUserProfile] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('ustagoo_session') || '{}').profile || null;
+      const telegramId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+      return JSON.parse(localStorage.getItem(getSessionStorageKey(telegramId)) || '{}').profile || null;
     } catch {
       return null;
     }
@@ -236,7 +279,14 @@ export default function App() {
   const [providerMode, setProviderMode] = useState('master'); // 'master' | 'daily'
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [orderTarget, setOrderTarget] = useState(null);
-  const [orders, setOrders] = useState([]);
+  const [orders, setOrders] = useState(() => {
+    try {
+      const telegramId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+      return JSON.parse(localStorage.getItem(getOrdersStorageKey(telegramId)) || '[]');
+    } catch {
+      return [];
+    }
+  });
   const [ratingOrderId, setRatingOrderId] = useState(null);
   const [ratingDraft, setRatingDraft] = useState(0);
   const [reviewTextDraft, setReviewTextDraft] = useState('');
@@ -317,28 +367,71 @@ export default function App() {
     if (tg) {
       tg.ready();
       tg.expand();
-      if (tg.initDataUnsafe?.user) {
-        setTgUser(tg.initDataUnsafe.user);
-      }
+      const telegramUser = getTelegramUser();
+      if (telegramUser) setTgUser(telegramUser);
     }
   }, []);
+
+  useEffect(() => {
+    if (!tgUser?.id) return;
+
+    const sessionKey = getSessionStorageKey(tgUser.id);
+    try {
+      const saved = JSON.parse(localStorage.getItem(sessionKey) || 'null');
+      if (saved?.role) {
+        setRole(saved.role);
+        setUserProfile(saved.profile || null);
+        return;
+      }
+
+      const legacy = JSON.parse(localStorage.getItem('ustagoo_session') || 'null');
+      if (legacy?.role) {
+        localStorage.setItem(sessionKey, JSON.stringify(legacy));
+        localStorage.removeItem('ustagoo_session');
+        setRole(legacy.role);
+        setUserProfile(legacy.profile || null);
+      }
+    } catch {
+      localStorage.removeItem(sessionKey);
+    }
+  }, [tgUser?.id]);
 
   useEffect(() => {
     localStorage.setItem('ustagoo_lang', lang);
   }, [lang]);
 
   useEffect(() => {
-    const apiUrl =
-      import.meta.env.VITE_API_URL ||
-      window.USTAGOO_API_URL ||
-      localStorage.getItem('ustagoo_api_url') ||
-      '';
-    if (!apiUrl) return;
+    localStorage.setItem(getOrdersStorageKey(tgUser?.id), JSON.stringify(orders));
+  }, [orders, tgUser?.id]);
+
+  useEffect(() => {
+    if (!tgUser?.id) return;
+    try {
+      setOrders(
+        JSON.parse(localStorage.getItem(getOrdersStorageKey(tgUser.id)) || '[]')
+      );
+    } catch {
+      setOrders([]);
+    }
+  }, [tgUser?.id]);
+
+  useEffect(() => {
+    const apiUrl = getSharedApiUrl();
+    if (!apiUrl) {
+      console.warn(
+        'UstaGoo API manzili sozlanmagan: VITE_API_URL, ustagoo_api_url yoki ?api=... kerak.'
+      );
+      return;
+    }
 
     let cancelled = false;
     const syncSharedState = async () => {
       try {
-        const response = await fetch(`${apiUrl.replace(/\/$/, '')}/api/state`);
+        const response = await fetch(`${apiUrl.replace(/\/$/, '')}/api/state`, {
+          headers: {
+            'X-Telegram-Init-Data': window.Telegram?.WebApp?.initData || '',
+          },
+        });
         if (!response.ok) return;
         const shared = await response.json();
         if (cancelled) return;
@@ -369,6 +462,19 @@ export default function App() {
           setMasterWorks(shared.works);
           localStorage.setItem('ustagoo_works', JSON.stringify(shared.works));
         }
+        if (Array.isArray(shared.orders)) {
+          setOrders((prev) => {
+            const byId = new Map(
+              [...shared.orders, ...prev].map((order) => [order.id, order])
+            );
+            const next = [...byId.values()];
+            localStorage.setItem(
+              getOrdersStorageKey(tgUser?.id),
+              JSON.stringify(next)
+            );
+            return next;
+          });
+        }
       } catch {
         // Shared data remains unavailable until the API is reachable.
       }
@@ -380,7 +486,7 @@ export default function App() {
       cancelled = true;
       clearInterval(interval);
     };
-  }, []);
+  }, [tgUser?.id]);
 
   const showToast = (msg) => {
     setToast(msg);
@@ -396,20 +502,31 @@ export default function App() {
   };
 
   const postSharedProvider = async (endpoint, payload) => {
-    const apiUrl =
-      import.meta.env.VITE_API_URL ||
-      window.USTAGOO_API_URL ||
-      localStorage.getItem('ustagoo_api_url') ||
-      '';
-    if (!apiUrl) return;
+    const apiUrl = getSharedApiUrl();
+    if (!apiUrl) {
+      showToast(
+        'Umumiy ro‘yxatga ulanib bo‘lmadi: Railway API manzili sozlanmagan.'
+      );
+      return false;
+    }
     try {
-      await fetch(`${apiUrl.replace(/\/$/, '')}${endpoint}`, {
+      const response = await fetch(`${apiUrl}${endpoint}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Telegram-Init-Data': window.Telegram?.WebApp?.initData || '',
+        },
         body: JSON.stringify(payload),
       });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        showToast(result.error || 'Umumiy ro‘yxatga saqlab bo‘lmadi.');
+        return false;
+      }
+      return true;
     } catch {
       showToast('Umumiy ro‘yxat serveriga ulanib bo‘lmadi.');
+      return false;
     }
   };
 
@@ -479,7 +596,7 @@ export default function App() {
     };
     setUserProfile(updatedProfile);
     localStorage.setItem(
-      'ustagoo_session',
+      getSessionStorageKey(tgUser?.id),
       JSON.stringify({ role, profile: updatedProfile })
     );
     if (role === 'master') {
@@ -543,7 +660,7 @@ export default function App() {
       };
       setUserProfile(updatedProfile);
       localStorage.setItem(
-        'ustagoo_session',
+        getSessionStorageKey(tgUser?.id),
         JSON.stringify({ role, profile: updatedProfile })
       );
       showToast('Profil rasmi yangilandi.');
@@ -585,12 +702,13 @@ export default function App() {
       return;
     }
     [
-      'ustagoo_session',
+      getSessionStorageKey(tgUser?.id),
       'ustagoo_masters',
       'ustagoo_favorites',
       'ustagoo_addresses',
       'ustagoo_notifications',
       'ustagoo_works',
+      getOrdersStorageKey(tgUser?.id),
     ].forEach((key) => localStorage.removeItem(key));
     setRole(null);
     setUserProfile(null);
@@ -627,7 +745,7 @@ export default function App() {
           setRole(selectedRole);
           setUserProfile(info || null);
           localStorage.setItem(
-            'ustagoo_session',
+            getSessionStorageKey(tgUser?.id),
             JSON.stringify({ role: selectedRole, profile: info || null })
           );
           if (selectedRole === 'master' && info) {
@@ -747,11 +865,62 @@ export default function App() {
             .includes(normalizedSearch)
     );
 
-  const handleConfirmOrder = (newOrder) => {
-    setOrders((prev) => [newOrder, ...prev]);
+  const handleConfirmOrder = async (newOrder) => {
+    const { receipt, ...orderDetails } = newOrder;
+    const order = {
+      ...orderDetails,
+      customerTelegramId: tgUser?.id,
+      customerName: userProfile?.fullName || '',
+      customerPhone: userProfile?.phone || '',
+    };
+    setOrders((prev) => [order, ...prev]);
     setOrderTarget(null);
     changeTab('orders');
-    showToast(`Buyurtma (${newOrder.id}) yaratildi! Zakalat to‘landi.`);
+    showToast(`Buyurtma (${newOrder.id}) yaratildi. Ustaga xabar yuborilmoqda...`);
+
+    const apiUrl = getSharedApiUrl();
+    if (!apiUrl) {
+      showToast('Buyurtma yaratildi, lekin ustaga xabar yuborilmadi: API manzili sozlanmagan.');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${apiUrl.replace(/\/$/, '')}/api/orders/notify`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Telegram-Init-Data': window.Telegram?.WebApp?.initData || '',
+        },
+        body: JSON.stringify({
+          order,
+          receipt,
+          customerName: order.customerName,
+          customerPhone: order.customerPhone,
+        }),
+      });
+      const result = await response.json();
+      setOrders((prev) =>
+        prev.map((item) =>
+          item.id === order.id
+            ? {
+                ...item,
+                notificationSent: Boolean(result.notificationSent),
+                reportSent: Boolean(result.reportSent),
+              }
+            : item)
+      );
+      if (!response.ok) {
+        showToast(
+          result.orderSaved
+            ? `${result.error || 'Buyurtma saqlandi, ammo xabarlardan biri yuborilmadi.'}`
+            : `Buyurtma yuborilmadi: ${result.error || 'Telegram xabarini yuborib bo‘lmadi.'}`
+        );
+        return;
+      }
+      showToast(`Buyurtma va chek ustaga hamda UstaGooHisobot ga yuborildi.`);
+    } catch (error) {
+      showToast(`Buyurtma yaratildi, xabar holatini aniqlab bo‘lmadi: ${error.message}`);
+    }
   };
 
   const handleCompleteOrder = (orderId) => {
@@ -774,8 +943,8 @@ export default function App() {
   const submitOrderReview = () => {
     const targetOrder = orders.find((order) => order.id === ratingOrderId);
     if (!targetOrder) return;
-    if (ratingDraft < 1 || ratingDraft > 10) {
-      showToast('Ustaga 1 dan 10 gacha baho bering.');
+    if (ratingDraft < 1 || ratingDraft > 5) {
+      showToast('Ustaga 1 dan 5 gacha baho bering.');
       return;
     }
     if (!reviewTextDraft.trim()) {
@@ -875,7 +1044,7 @@ export default function App() {
     const nextRole = role === 'client' ? 'master' : 'client';
     setRole(nextRole);
     localStorage.setItem(
-      'ustagoo_session',
+      getSessionStorageKey(tgUser?.id),
       JSON.stringify({ role: nextRole, profile: userProfile })
     );
     setRoleReason('');
@@ -1089,7 +1258,7 @@ export default function App() {
                       <div style={styles.masterCardBody}>
                         <div style={styles.masterMetaRow}>
                           <RatingStars value={m.reviewCount ? m.rating : 0} size={13} />
-                          <strong>{m.reviewCount ? Number(m.rating).toFixed(1) : '0'}/10</strong>
+                          <strong>{m.reviewCount ? Number(m.rating).toFixed(1) : '0'}/5</strong>
                           <span className="masterReviewCount">
                             ({m.reviewCount || 0} ta baho)
                           </span>
@@ -1105,7 +1274,7 @@ export default function App() {
                                   <strong>{review.reviewerName}</strong>
                                   <span style={styles.reviewScore}>
                                     <Star size={12} fill="#f59e0b" color="#f59e0b" />
-                                    {review.rating}/10
+                                    {review.rating}/5
                                   </span>
                                 </div>
                                 <p className="masterReviewComment">{review.comment}</p>
@@ -1146,7 +1315,7 @@ export default function App() {
                         </div>
                         <div style={styles.ratingBox}>
                           <RatingStars value={w.reviewCount ? w.rating : 0} />
-                          <strong>{w.reviewCount ? Number(w.rating).toFixed(1) : '0'}/10</strong>
+                          <strong>{w.reviewCount ? Number(w.rating).toFixed(1) : '0'}/5</strong>
                           <span style={styles.muted}>{w.reviewCount || 0} ta baho</span>
                         </div>
                       </div>
@@ -1212,7 +1381,7 @@ export default function App() {
                       <strong>{work.title}</strong>
                       <p style={styles.muted}>{work.masterName} · {work.categoryName}</p>
                       <div style={styles.workMeta}>
-                        <span><Star size={12} fill="#f59e0b" color="#f59e0b"/> {work.rating}/10</span>
+                        <span><Star size={12} fill="#f59e0b" color="#f59e0b"/> {work.rating}/5</span>
                         <span>Yakunlangan {work.date}</span>
                       </div>
                     </div>
@@ -1310,7 +1479,7 @@ export default function App() {
                       <div>
                         <strong>{ord.providerName}</strong>
                         <p style={styles.muted}>
-                          {ord.categoryName} · {ord.volume} {ord.unit}
+                          Mijoz: {ord.customerName || 'Siz'} · {ord.categoryName} · {ord.volume} {ord.unit}
                         </p>
                       </div>
                       <span style={styles.statusBadge(ord.status)}>
@@ -1339,8 +1508,10 @@ export default function App() {
                               Usta telefoni: {ord.providerPhone}
                             </a>
                           )}
-                          <div style={{ fontSize: 11, color: '#6ee7b7' }}>
-                            Hisobot va chek @UstaGooHisobot ga yuborildi
+                          <div style={{ fontSize: 11, color: ord.reportSent ? '#6ee7b7' : '#fbbf24' }}>
+                            {ord.reportSent
+                              ? 'Buyurtma va chek @UstaGooHisobot ga yuborildi'
+                              : 'Hisobot @UstaGooHisobot ga yuborilmadi'}
                           </div>
                         </>
                       )}
@@ -1631,7 +1802,7 @@ export default function App() {
                       <strong>{order.providerName}</strong>
                       <div style={{ ...styles.reviewScore, marginTop: 4 }}>
                         <RatingStars value={order.rating || 0} />
-                        {order.rating || 0}/10
+                        {order.rating || 0}/5
                       </div>
                       {order.review ? (
                         <p style={{ ...styles.muted, marginTop: 4 }}>“{order.review}”</p>
@@ -1917,7 +2088,7 @@ export default function App() {
                       };
                       setUserProfile(updatedProfile);
                       localStorage.setItem(
-                        'ustagoo_session',
+                        getSessionStorageKey(tgUser?.id),
                         JSON.stringify({ role: 'master', profile: updatedProfile })
                       );
                       setCardNumber('');
@@ -1984,7 +2155,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => {
-                  localStorage.removeItem('ustagoo_session');
+                  localStorage.removeItem(getSessionStorageKey(tgUser?.id));
                   setRole(null);
                   setUserProfile(null);
                 }}
@@ -2130,7 +2301,7 @@ export default function App() {
                 {selectedMaster.reviewCount
                   ? Number(selectedMaster.rating).toFixed(1)
                   : '0'}
-                /10
+                /5
               </strong>
               <span style={styles.muted}>
                 {selectedMaster.reviewCount || 0} ta mijoz bahosi
@@ -2201,7 +2372,7 @@ export default function App() {
                     <strong>{review.reviewerName}</strong>
                     <span style={styles.reviewScore}>
                       <Star size={12} fill="#f59e0b" color="#f59e0b" />
-                      {review.rating}/10
+                      {review.rating}/5
                     </span>
                   </div>
                   <p style={styles.muted}>{review.comment}</p>
@@ -2228,9 +2399,9 @@ export default function App() {
         <div style={styles.reviewModalOverlay}>
           <div style={styles.reviewModal}>
             <h2 style={{ fontSize: 18 }}>Baholang va izohingiz</h2>
-            <p style={styles.muted}>Ustaning ishini 1 dan 10 gacha baholang.</p>
+            <p style={styles.muted}>Ustaning ishini 1 dan 5 gacha baholang.</p>
             <div style={styles.ratingPicker}>
-              {Array.from({ length: 10 }, (_, index) => {
+              {Array.from({ length: 5 }, (_, index) => {
                 const score = index + 1;
                 return (
                   <button
@@ -2249,7 +2420,7 @@ export default function App() {
                 );
               })}
             </div>
-            <strong style={styles.selectedRatingLabel}>{ratingDraft}/10</strong>
+            <strong style={styles.selectedRatingLabel}>{ratingDraft}/5</strong>
             <textarea
               value={reviewTextDraft}
               onChange={(event) => setReviewTextDraft(event.target.value)}

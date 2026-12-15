@@ -11,6 +11,9 @@ export default function OrderModal({ target, mode, onClose, onConfirm }) {
   const [address, setAddress] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Click');
   const [receiptName, setReceiptName] = useState('');
+  const [receiptFile, setReceiptFile] = useState(null);
+  const [receiptLoading, setReceiptLoading] = useState(false);
+  const [receiptError, setReceiptError] = useState('');
 
   if (!target) return null;
 
@@ -19,9 +22,55 @@ export default function OrderModal({ target, mode, onClose, onConfirm }) {
   const { zakalat, remaining } = calculateOrderPrices(totalPrice);
   const arrivalDate = getArrivalDate(target.queueDays || 0);
 
+  const handleReceiptChange = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    setReceiptFile(null);
+    setReceiptName('');
+    setReceiptError('');
+    if (!file) return;
+
+    if (file.size > 10 * 1024 * 1024) {
+      setReceiptError('Chek fayli 10 MB dan kichik bo‘lishi kerak.');
+      return;
+    }
+
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (!isPdf && !file.type.startsWith('image/')) {
+      setReceiptError('Chek rasm yoki PDF bo‘lishi kerak.');
+      return;
+    }
+
+    setReceiptLoading(true);
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Chek faylini o‘qib bo‘lmadi.'));
+        reader.readAsDataURL(file);
+      });
+      const base64 = String(dataUrl).split(',')[1] || '';
+      if (!base64) throw new Error('Chek faylini o‘qib bo‘lmadi.');
+      setReceiptFile({
+        fileName: file.name,
+        mimeType: isPdf ? 'application/pdf' : file.type,
+        base64,
+      });
+      setReceiptName(file.name);
+    } catch (error) {
+      setReceiptError(error.message);
+    } finally {
+      setReceiptLoading(false);
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!address.trim()) return;
+    if (!receiptFile) {
+      setReceiptError('Buyurtmani yuborish uchun chek rasm yoki PDF faylini tanlang.');
+      return;
+    }
     onConfirm({
       id: `ORD-${Date.now().toString().slice(-5)}`,
       mode,
@@ -38,6 +87,7 @@ export default function OrderModal({ target, mode, onClose, onConfirm }) {
       paymentMethod,
       masterCardLast4: target.cardLast4 || '0000',
       receiptName: receiptName || 'Chek yuklanmadi',
+      receipt: receiptFile,
       arrivalDate,
       status: 'active',
       rating: null,
@@ -149,19 +199,27 @@ export default function OrderModal({ target, mode, onClose, onConfirm }) {
             <input
               type="file"
               accept="image/*,.pdf"
-              onChange={(e) => setReceiptName(e.target.files?.[0]?.name || '')}
+              onChange={(e) => void handleReceiptChange(e)}
               style={styles.input}
               required
             />
+            {receiptLoading && (
+              <span style={{ fontSize: 12, color: '#93c5fd' }}>Chek o‘qilmoqda...</span>
+            )}
             {receiptName && (
               <span style={{ fontSize: 12, color: '#6ee7b7' }}>
-                Yuklandi: {receiptName}
+                Tanlandi: {receiptName}
               </span>
+            )}
+            {receiptError && (
+              <span style={{ fontSize: 12, color: '#fca5a5' }}>{receiptError}</span>
             )}
           </label>
 
-          <button type="submit" style={styles.submitBtn}>
-            {paymentMethod} orqali {formatSum(zakalat)} zakalat to‘lash
+          <button type="submit" disabled={receiptLoading} style={styles.submitBtn}>
+            {receiptLoading
+              ? 'Chek o‘qilmoqda...'
+              : `${paymentMethod} orqali ${formatSum(zakalat)} zakalat to‘lash`}
           </button>
         </form>
       </div>
