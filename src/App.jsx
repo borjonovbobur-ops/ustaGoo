@@ -1104,7 +1104,7 @@ export default function App() {
   };
 
   return (
-    <div style={styles.app}>
+    <div className="appShell" style={styles.app}>
       <header style={styles.header}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
@@ -1256,7 +1256,7 @@ export default function App() {
               )}
             </div>
 
-            <div style={styles.list}>
+            <div className="providerList" style={styles.list}>
               <div style={styles.providerCount}>
                 {providerMode === 'master'
                   ? `${filteredMasters.length} ta usta`
@@ -2254,7 +2254,7 @@ export default function App() {
         )}
       </main>
 
-      <nav style={styles.nav}>
+      <nav className="appNav" style={styles.nav}>
         <div
           style={{
             ...styles.navIndicator,
