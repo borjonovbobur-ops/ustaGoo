@@ -383,6 +383,13 @@ export default function App() {
     if (tg) {
       tg.ready();
       tg.expand();
+      if (typeof tg.requestFullscreen === 'function') {
+        try {
+          tg.requestFullscreen();
+        } catch {
+          // Older Telegram clients ignore fullscreen requests.
+        }
+      }
       const telegramUser = getTelegramUser();
       if (telegramUser) setTgUser(telegramUser);
     }
