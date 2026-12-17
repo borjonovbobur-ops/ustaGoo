@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, CheckCircle2, CreditCard, Hammer, Phone, Shield, UserCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, CreditCard, Hammer, Maximize2, Phone, Shield, UserCheck } from 'lucide-react';
 import { DAILY_CATEGORIES, MASTER_CATEGORIES } from '../data/mockData';
 
 function formatCardNumber(digits) {
@@ -387,6 +387,22 @@ export default function RoleSelectScreen({ onSelectRole, tgUser, lang = 'uz' }) 
 
   return (
     <div className={`roleSelectScreen${isDesktopTelegram ? ' roleSelectDesktop' : ''}`}>
+      {isDesktopTelegram && (
+        <button
+          type="button"
+          className="roleFullscreenButton"
+          onClick={() => {
+            const tg = window.Telegram?.WebApp;
+            if (typeof tg?.requestFullscreen === 'function') {
+              tg.requestFullscreen();
+            }
+          }}
+          title="Telegram oynasini to‘liq ekranga kattalashtirish"
+        >
+          <Maximize2 size={18} />
+          <span>To‘liq ekran</span>
+        </button>
+      )}
       <div className="roleAtmosphere roleAtmosphereBlue" />
       <div className="roleAtmosphere roleAtmosphereOrange" />
       <main className="roleSelectContent">

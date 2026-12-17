@@ -560,6 +560,23 @@ button:active {
   padding: 18px 34px 22px;
 }
 
+.roleFullscreenButton {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #4f6780;
+  border-radius: 999px;
+  color: #fff;
+  background: #263a50;
+  cursor: pointer;
+}
+
 .roleSelectDesktop .roleSelectContent {
   width: min(100%, 980px);
   max-height: calc(100dvh - 36px);

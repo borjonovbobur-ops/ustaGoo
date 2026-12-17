@@ -6,6 +6,7 @@ import {
   HardHat,
   HelpCircle,
   Heart,
+  Maximize2,
   Bell,
   MapPin,
   ShieldCheck,
@@ -383,13 +384,6 @@ export default function App() {
     if (tg) {
       tg.ready();
       tg.expand();
-      if (typeof tg.requestFullscreen === 'function') {
-        try {
-          tg.requestFullscreen();
-        } catch {
-          // Older Telegram clients ignore fullscreen requests.
-        }
-      }
       const telegramUser = getTelegramUser();
       if (telegramUser) setTgUser(telegramUser);
     }
@@ -1141,6 +1135,23 @@ export default function App() {
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {isDesktopViewport && (
+            <button
+              type="button"
+              onClick={() => {
+                const tg = window.Telegram?.WebApp;
+                if (typeof tg?.requestFullscreen === 'function') {
+                  tg.requestFullscreen();
+                } else {
+                  showToast('Bu Telegram versiyasi to‘liq ekranni qo‘llab-quvvatlamaydi.');
+                }
+              }}
+              style={styles.iconHeaderBtn}
+              title="To‘liq ekran"
+            >
+              <Maximize2 size={17} />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
