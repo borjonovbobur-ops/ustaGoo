@@ -8,6 +8,10 @@ function formatCardNumber(digits) {
 
 export default function RoleSelectScreen({ onSelectRole, tgUser, lang = 'uz' }) {
   const t = (uz, ru) => (lang === 'ru' ? ru : uz);
+  const telegramPlatform = String(window.Telegram?.WebApp?.platform || '').toLowerCase();
+  const isDesktopTelegram =
+    ['tdesktop', 'macos', 'web', 'weba', 'webk'].includes(telegramPlatform) ||
+    (!telegramPlatform && window.innerWidth >= 721);
   const [step, setStep] = useState('select'); // 'select' | 'client' | 'master'
   const [fullName, setFullName] = useState(tgUser?.first_name || '');
   const [phone, setPhone] = useState('+998 ');
@@ -94,7 +98,7 @@ export default function RoleSelectScreen({ onSelectRole, tgUser, lang = 'uz' }) 
 
   if (step === 'client') {
     return (
-      <div style={styles.page}>
+      <div className={isDesktopTelegram ? 'roleDesktopForm' : ''} style={styles.page}>
         <form onSubmit={handleClientSubmit} style={styles.stack}>
           <div style={styles.sectionCard}>
             <div style={styles.topPills}>
@@ -175,7 +179,7 @@ export default function RoleSelectScreen({ onSelectRole, tgUser, lang = 'uz' }) 
 
   if (step === 'master') {
     return (
-      <div style={styles.page}>
+      <div className={isDesktopTelegram ? 'roleDesktopForm' : ''} style={styles.page}>
         <form onSubmit={handleMasterSubmit} style={styles.stack}>
           <div style={styles.sectionCard}>
             <div style={styles.topPills}>
@@ -381,7 +385,7 @@ export default function RoleSelectScreen({ onSelectRole, tgUser, lang = 'uz' }) 
   }
 
   return (
-    <div className="roleSelectScreen">
+    <div className={`roleSelectScreen${isDesktopTelegram ? ' roleSelectDesktop' : ''}`}>
       <div className="roleAtmosphere roleAtmosphereBlue" />
       <div className="roleAtmosphere roleAtmosphereOrange" />
       <main className="roleSelectContent">
