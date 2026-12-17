@@ -64,6 +64,17 @@ function sortMasters(masters) {
   });
 }
 
+function mergeProviders(localProviders, sharedProviders) {
+  const byId = new Map(
+    [...(Array.isArray(localProviders) ? localProviders : []),
+      ...(Array.isArray(sharedProviders) ? sharedProviders : [])].map((provider) => [
+      provider.id,
+      provider,
+    ])
+  );
+  return [...byId.values()];
+}
+
 function getOrdersStorageKey(telegramId) {
   return `ustagoo_orders_${telegramId || 'guest'}`;
 }
@@ -438,8 +449,7 @@ export default function App() {
 
         if (Array.isArray(shared.masters)) {
           setMasters((prev) => {
-            const localMasters = prev.filter((master) => !master.id.startsWith('m-'));
-            const next = sortMasters([...localMasters, ...shared.masters]);
+            const next = sortMasters(mergeProviders(prev, shared.masters));
             localStorage.setItem(
               'ustagoo_masters',
               JSON.stringify(next.filter((master) => master.id.startsWith('m-')))
@@ -449,14 +459,52 @@ export default function App() {
         }
         if (Array.isArray(shared.dailyWorkers)) {
           setDailyWorkers((prev) => {
-            const localWorkers = prev.filter((worker) => !worker.id.startsWith('w-'));
-            const next = [...localWorkers, ...shared.dailyWorkers];
+            const next = mergeProviders(prev, shared.dailyWorkers);
             localStorage.setItem(
               'ustagoo_daily_workers',
               JSON.stringify(next.filter((worker) => worker.id.startsWith('w-')))
             );
             return next;
           });
+        }
+        if (tgUser?.id) {
+          try {
+            const ownMaster = JSON.parse(
+              localStorage.getItem('ustagoo_masters') || '[]'
+            ).find((master) => master.id === `m-${tgUser.id}`);
+            const savedMaster = Array.isArray(shared.masters)
+              ? shared.masters.find((master) => master.id === `m-${tgUser.id}`)
+              : null;
+            if (ownMaster && JSON.stringify(savedMaster) !== JSON.stringify(ownMaster)) {
+              await fetch(`${apiUrl.replace(/\/$/, '')}/api/masters`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-Telegram-Init-Data': window.Telegram?.WebApp?.initData || '',
+                },
+                body: JSON.stringify({ master: ownMaster }),
+              });
+            }
+
+            const ownWorker = JSON.parse(
+              localStorage.getItem('ustagoo_daily_workers') || '[]'
+            ).find((worker) => worker.id === `w-${tgUser.id}`);
+            const savedWorker = Array.isArray(shared.dailyWorkers)
+              ? shared.dailyWorkers.find((worker) => worker.id === `w-${tgUser.id}`)
+              : null;
+            if (ownWorker && JSON.stringify(savedWorker) !== JSON.stringify(ownWorker)) {
+              await fetch(`${apiUrl.replace(/\/$/, '')}/api/daily-workers`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-Telegram-Init-Data': window.Telegram?.WebApp?.initData || '',
+                },
+                body: JSON.stringify({ worker: ownWorker }),
+              });
+            }
+          } catch {
+            // The next polling cycle will retry provider synchronization.
+          }
         }
         if (Array.isArray(shared.works)) {
           setMasterWorks(shared.works);
@@ -1209,6 +1257,11 @@ export default function App() {
             </div>
 
             <div style={styles.list}>
+              <div style={styles.providerCount}>
+                {providerMode === 'master'
+                  ? `${filteredMasters.length} ta usta`
+                  : `${filteredDaily.length} ta kunlik ishchi`}
+              </div>
               {providerMode === 'master'
                 ? filteredMasters.map((m) => (
                     <div key={m.id} className="providerCard masterProviderCard" style={styles.masterCard}>
@@ -2609,6 +2662,12 @@ const styles = {
   },
   chipActive: { background: '#f58a1f', color: '#fff', borderColor: '#f58a1f' },
   list: { display: 'flex', flexDirection: 'column', gap: 12 },
+  providerCount: {
+    color: '#b8c4d1',
+    fontSize: 12,
+    fontWeight: 700,
+    padding: '0 2px',
+  },
   card: {
     background: '#213247',
     borderRadius: 14,
