@@ -11,7 +11,8 @@ export default function RoleSelectScreen({ onSelectRole, tgUser, lang = 'uz' }) 
   const telegramPlatform = String(window.Telegram?.WebApp?.platform || '').toLowerCase();
   const isDesktopTelegram =
     ['tdesktop', 'macos', 'web', 'weba', 'webk'].includes(telegramPlatform) ||
-    (!telegramPlatform && window.innerWidth >= 721);
+    window.screen?.width >= 900 ||
+    window.innerWidth >= 721;
   const [step, setStep] = useState('select'); // 'select' | 'client' | 'master'
   const [fullName, setFullName] = useState(tgUser?.first_name || '');
   const [phone, setPhone] = useState('+998 ');

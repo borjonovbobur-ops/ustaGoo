@@ -246,6 +246,11 @@ function WorkUploadForm({ workDraft, setWorkDraft, uploadWorkImage, saveMasterWo
 }
 
 export default function App() {
+  const telegramPlatform = String(window.Telegram?.WebApp?.platform || '').toLowerCase();
+  const isDesktopViewport =
+    window.screen?.width >= 900 ||
+    window.innerWidth >= 721 ||
+    ['tdesktop', 'macos', 'web', 'weba', 'webk'].includes(telegramPlatform);
   const [tgUser, setTgUser] = useState(
     () => getTelegramUser()
   );
@@ -1104,7 +1109,7 @@ export default function App() {
   };
 
   return (
-    <div className="appShell" style={styles.app}>
+    <div className={`appShell${isDesktopViewport ? ' appDesktop' : ''}`} style={styles.app}>
       <header style={styles.header}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
