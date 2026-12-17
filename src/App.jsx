@@ -248,9 +248,13 @@ function WorkUploadForm({ workDraft, setWorkDraft, uploadWorkImage, saveMasterWo
 
 export default function App() {
   const telegramPlatform = String(window.Telegram?.WebApp?.platform || '').toLowerCase();
+  const hasDesktopPointer =
+    window.matchMedia?.('(pointer:fine)').matches &&
+    Number(navigator.maxTouchPoints || 0) === 0;
   const isDesktopViewport =
     window.screen?.width >= 900 ||
     window.innerWidth >= 721 ||
+    hasDesktopPointer ||
     ['tdesktop', 'macos', 'web', 'weba', 'webk'].includes(telegramPlatform);
   const [tgUser, setTgUser] = useState(
     () => getTelegramUser()

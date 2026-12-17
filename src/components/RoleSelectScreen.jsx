@@ -9,10 +9,14 @@ function formatCardNumber(digits) {
 export default function RoleSelectScreen({ onSelectRole, tgUser, lang = 'uz' }) {
   const t = (uz, ru) => (lang === 'ru' ? ru : uz);
   const telegramPlatform = String(window.Telegram?.WebApp?.platform || '').toLowerCase();
+  const hasDesktopPointer =
+    window.matchMedia?.('(pointer:fine)').matches &&
+    Number(navigator.maxTouchPoints || 0) === 0;
   const isDesktopTelegram =
     ['tdesktop', 'macos', 'web', 'weba', 'webk'].includes(telegramPlatform) ||
     window.screen?.width >= 900 ||
-    window.innerWidth >= 721;
+    window.innerWidth >= 721 ||
+    hasDesktopPointer;
   const [step, setStep] = useState('select'); // 'select' | 'client' | 'master'
   const [fullName, setFullName] = useState(tgUser?.first_name || '');
   const [phone, setPhone] = useState('+998 ');
